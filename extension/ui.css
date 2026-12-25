@@ -1,0 +1,154 @@
+:root {
+  color-scheme: light dark;
+  --paper: light-dark(#f7f4ed, #181d1c);
+  --panel: light-dark(#fffdf9, #222b29);
+  --ink: light-dark(#213b38, #edf3ee);
+  --muted: light-dark(#596b65, #b0c2bc);
+  --line: light-dark(#dadbd1, #414e49);
+  --edge: light-dark(#899891, #7f9289);
+  --accent: light-dark(#12655e, #8cddd1);
+  --wash: light-dark(#e1efea, #2b4541);
+  --shadow: 0 3px 9px #2419050a, 0 1px 2px #24190512;
+  font: 16px/1.55 system-ui, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  accent-color: var(--accent);
+}
+:root[data-theme="light"] { color-scheme: light }
+:root[data-theme="dark"] { color-scheme: dark }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, h1, h2, h3, p, ol, pre { margin: 0 }
+body { font: inherit; overflow-wrap: anywhere }
+h1, .brand { font-family: Georgia, 'Times New Roman', serif; letter-spacing: -.025em; line-height: 1.16 }
+h1 { font-size: clamp(2rem, 4vw, 2.8rem) }
+h2 { font-size: 1.12rem; line-height: 1.4 }
+h3 { font-size: 1rem }
+button, input, select { font: inherit; color: inherit; min-width: 0 }
+input:not([type="checkbox"]), select, button, .primary {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: .65rem;
+  padding: .55em .85em;
+}
+input:not([type="checkbox"]), select { width: 100% }
+button, select, input[type="checkbox"], summary { cursor: pointer }
+button, .primary { color: var(--accent); font-weight: 650 }
+a { color: var(--accent); text-decoration: none }
+.primary { display: inline-block; color: var(--panel); background: var(--accent); border-color: transparent }
+button:enabled:hover, nav a:hover, nav a[aria-current] { color: var(--accent); background: var(--wash); border-color: var(--accent) }
+.primary:hover, button.primary:enabled:hover { background: var(--accent); color: var(--panel); filter: brightness(1.12) }
+:disabled, label:has(:disabled) { opacity: .65; cursor: not-allowed }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
+.sr, .hideTitles #cards a span, .popup .toolbar h1 {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.wrap { max-width: 1250px; padding-inline: clamp(1rem, 4vw, 3rem); margin-inline: auto }
+header { background: var(--panel); border-bottom: 1px solid var(--line) }
+.mast, nav, .toolbar, .pages, .chips, label:has([type="checkbox"]) { display: flex; align-items: center }
+.mast { min-height: 5rem; justify-content: space-between; gap: 1rem }
+.brand {
+  display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: .65rem;
+  font-size: 1.52rem; font-weight: bold; color: var(--accent);
+}
+.brand small { font: 600 .7rem/1.6 system-ui, sans-serif; color: var(--muted); letter-spacing: .095em; text-transform: uppercase }
+.brand::before {
+  content: ''; grid-row: span 2; width: 1.85rem; height: 2.15rem; border-radius: .32rem;
+  background: linear-gradient(#f3ca82 0 0) center 25% / 42% 8% no-repeat,
+    linear-gradient(#f3ca82 0 0) center 75% / 42% 8% no-repeat,
+    linear-gradient(#18675e 48%, #104a46 48% 53%, #18675e 53%);
+  box-shadow: inset 0 -3px #104a46;
+}
+nav { gap: .3rem; font-weight: 600 }
+nav a { padding: .5em .9em; color: var(--muted); border-radius: .65rem }
+main { padding-block: 2.4rem 4rem }
+.toolbar { gap: .75rem; margin-bottom: 1.6rem }
+#count { font: 500 1.2rem system-ui, sans-serif; color: var(--muted); letter-spacing: normal; vertical-align: middle }
+.search { width: min(36%, 22rem); margin-left: auto }
+#cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.6rem 1.2rem }
+#cards a, .panel, #portrait, #notice {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 1rem; box-shadow: var(--shadow);
+}
+#cards a { color: inherit; overflow: hidden; font-weight: 600 }
+#cards a:hover { border-color: var(--accent); color: var(--accent); box-shadow: 0 5px 18px #14302b22 }
+#cards a span { display: block; padding: .7rem .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.portrait {
+  position: relative; aspect-ratio: 3 / 4; overflow: hidden; cursor: grab;
+  background: linear-gradient(140deg, var(--wash), var(--paper));
+}
+.portrait::before {
+  content: ''; position: absolute; inset: 12%; border: 1px solid var(--edge); opacity: .6; border-radius: .65rem;
+  background: linear-gradient(var(--edge) 0 0) center 45% / 37% 5px no-repeat,
+    linear-gradient(var(--edge) 0 0) center 55% / 21% 2px no-repeat;
+}
+.portrait img { position: absolute; width: 100%; height: 100%; object-fit: cover; background: var(--wash); pointer-events: none }
+.pages { justify-content: center; gap: 1.2rem; margin-top: 2rem }
+output { color: var(--muted); font-variant-numeric: tabular-nums }
+#notice { text-align: center; padding: 3rem 1rem; color: var(--muted) }
+#setup { margin-top: 1.2rem }
+#dragStatus:not(:empty) { position: sticky; top: .5rem; z-index: 1; background: var(--wash); padding: .75rem; margin-bottom: 1rem; border: 1px solid var(--accent); border-radius: .65rem }
+#view { display: grid; grid-template-columns: minmax(13rem, 28%) minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem) }
+aside { text-align: center }
+#portrait img { object-fit: contain }
+#download { width: 100%; margin-top: 1rem }
+.hint, .privacy p { font-size: .91rem; color: var(--muted) }
+.hint:not(:empty) { margin-top: .45rem }
+.chips:not(:empty) { flex-wrap: wrap; gap: .45rem; margin-block: 1rem }
+.chips span { background: var(--wash); color: var(--accent); border-radius: 2rem; font-size: .9rem; padding: .18rem .75rem }
+#fields section { padding-block: 1.25rem; border-bottom: 1px solid var(--line) }
+#fields h2, summary { color: var(--accent); margin-bottom: .45rem }
+#fields p, li, pre { white-space: pre-wrap }
+li + li { margin-top: .75rem }
+pre { font: .88rem/1.55 monospace; padding: 1rem; background: var(--panel); border-radius: .6rem }
+details { margin-block: .9rem }
+summary { font-weight: 600 }
+#settings { max-width: 45rem; margin-inline: auto }
+.panel { padding: clamp(1.1rem, 4vw, 2rem); margin-top: 1.25rem }
+.panel h2 { margin-bottom: 1rem; color: var(--accent) }
+.panel p + p, .panel > label, #pair, #forget { margin-top: 1rem }
+code { display: block; padding: .75rem; margin-top: .55rem; user-select: all; background: var(--paper); border-radius: .6rem; font-size: .9rem }
+#pairStatus:not(:empty) { margin-top: 1rem; font-weight: 600 }
+#pair, .choices, fieldset { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)) }
+#pair { grid-template-columns: 6.5rem 1fr auto; align-items: end }
+label { display: block; font-weight: 550; min-width: 0 }
+label:not(:has([type="checkbox"])) > span { display: block; margin-bottom: .35rem }
+label:has([type="checkbox"]) { cursor: pointer; gap: .7rem; min-height: 1.8rem }
+input[type="checkbox"] { margin: 0; width: 1.15rem; height: 1.15rem; flex-shrink: 0 }
+fieldset { margin: 1.25rem 0 0; padding: 1rem; border: 1px solid var(--line); border-radius: .65rem; min-width: 0 }
+legend { padding-inline: .45rem; color: var(--muted) }
+#saveStatus { text-align: center }
+
+@media (max-width: 1050px) {
+  #cards { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+}
+@media (max-width: 740px) {
+  #cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem }
+  .toolbar { flex-wrap: wrap }
+  .toolbar h1 { width: 100% }
+  .search { flex: 1 }
+  #view { grid-template-columns: minmax(0, 1fr) }
+  aside { max-width: 18rem; margin-inline: auto; width: 100% }
+}
+@media (max-width: 570px) {
+  .mast { flex-direction: column; padding-block: 1rem; gap: .5rem }
+  main { padding-block: 1.4rem }
+  #cards { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  #pair, .choices, fieldset { grid-template-columns: minmax(0, 1fr) }
+}
+.popup { width: 376px; font-size: 13px }
+.popup .wrap { padding-inline: 12px }
+.popup .mast { flex-direction: row; min-height: 50px; padding-block: 6px; gap: 4px }
+.popup .brand { font-size: 15px; column-gap: 6px }
+.popup .brand::before { width: 19px; height: 23px }
+.popup .brand small { display: none }
+.popup nav { font-size: 12px; gap: 0 }
+.popup nav a { padding: 6px }
+.popup main { padding-block: 10px }
+.popup .toolbar { margin-bottom: 10px }
+.popup #cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
+.popup #cards a { border-radius: 9px }
+.popup .portrait { aspect-ratio: 1.06 }
+.popup #cards a span { padding: 3px 7px; font-size: 12px }
+.popup .pages { margin-top: 10px }
+.popup .pages button { padding-block: .35em }
+.popup #notice { padding-block: 2rem }

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Character Cabinet Browser Companion</title>
+  <link rel="stylesheet" href="ui.css">
+  <script type="module" src="ui.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap mast">
+      <div class="brand">Character Cabinet <small>Browser Companion</small></div>
+      <nav>
+        <a id="home" href="index.html" data-text="library"></a>
+        <a id="settingsLink" href="?settings" data-text="settings"></a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <p id="dragStatus" role="alert"></p>
+    <section id="library" hidden>
+      <div class="toolbar">
+        <h1><span data-text="library"></span> <span id="count"></span></h1>
+        <label class="search">
+          <span class="sr" data-text="search"></span>
+          <input id="search" type="search" autocomplete="off">
+        </label>
+        <button id="refresh" type="button" data-text="refresh"></button>
+      </div>
+      <div id="cards"></div>
+      <div class="pages" hidden>
+        <button id="prev" type="button" data-text="previous"></button>
+        <output id="page"></output>
+        <button id="next" type="button" data-text="next"></button>
+      </div>
+    </section>
+    <div id="notice" hidden>
+      <p id="status" role="status"></p>
+      <a id="setup" class="primary" href="?settings" data-text="settings" hidden></a>
+    </div>
+    <article id="view" hidden>
+      <aside>
+        <div id="portrait" class="portrait" draggable="true"></div>
+        <button id="download" class="primary" type="button" data-text="download"></button>
+        <p id="downloadStatus" role="status" class="hint"></p>
+        <p class="hint" data-text="drag"></p>
+      </aside>
+      <div>
+        <h1 id="title"></h1>
+        <div id="tags" class="chips"></div>
+        <div id="fields"></div>
+      </div>
+    </article>
+    <section id="settings" hidden>
+      <h1 data-text="settings"></h1>
+      <section class="panel">
+        <h2 data-text="companion"></h2>
+        <p data-text="origin"></p>
+        <code id="origin"></code>
+        <p class="hint" data-text="trust"></p>
+        <p id="pairStatus" role="status"></p>
+        <form id="pair" autocomplete="off" hidden>
+          <label><span data-text="port"></span>
+            <input id="port" type="number" min="1" max="65535" value="8765" required>
+          </label>
+          <label><span data-text="token"></span>
+            <input id="token" type="password" required autocomplete="off" spellcheck="false">
+          </label>
+          <button class="primary" data-text="pair"></button>
+        </form>
+        <button id="forget" type="button" data-text="forget" hidden></button>
+      </section>
+      <form id="preferences">
+        <section class="panel">
+          <h2 data-text="preferences"></h2>
+          <div class="choices">
+            <label><span data-text="language"></span>
+              <select name="lang">
+                <option value="en" lang="en">English</option>
+                <option value="ja" lang="ja">日本語</option>
+                <option value="ru" lang="ru">Русский</option>
+                <option value="zh-CN" lang="zh-CN">简体中文</option>
+                <option value="zh-TW" lang="zh-TW">繁體中文</option>
+              </select>
+            </label>
+            <label><span data-text="theme"></span>
+              <select name="theme">
+                <option value="system" data-text="system"></option>
+                <option value="light" data-text="light"></option>
+                <option value="dark" data-text="dark"></option>
+              </select>
+            </label>
+          </div>
+          <label><input type="checkbox" name="hideTitles"><span data-text="hideTitles"></span></label>
+          <label><span data-text="creatorOverride"></span>
+            <input type="text" name="creator" aria-describedby="creatorHelp">
+          </label>
+          <p id="creatorHelp" class="hint" data-text="creatorHelp"></p>
+          <label><span data-text="stOrigin"></span>
+            <input type="url" name="stOrigin" autocomplete="off" placeholder="http://localhost:8000" aria-describedby="dropHelp">
+          </label>
+          <p id="dropHelp" class="hint" data-text="dropHelp"></p>
+        </section>
+        <section class="panel">
+          <h2 data-text="imports"></h2>
+          <label><input type="checkbox" name="offline"><span data-text="offline"></span></label>
+          <label><input type="checkbox" name="enabled"><span data-text="enabled"></span></label>
+          <label><input type="checkbox" name="preview"><span data-text="preview"></span></label>
+          <fieldset id="sites"><legend data-text="sites"></legend></fieldset>
+        </section>
+        <p id="saveStatus" role="status" class="hint" data-text="automatic"></p>
+      </form>
+      <section class="panel privacy">
+        <h2 data-text="privacy"></h2>
+        <p data-text="privacyLocal"></p>
+        <p data-text="privacyWeb"></p>
+        <p data-text="privacyOffline"></p>
+        <p data-text="privacyDrop"></p>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

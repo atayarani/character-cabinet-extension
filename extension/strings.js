@@ -1,0 +1,112 @@
+// Each row follows the language selector order.
+const languages = ['en', 'ja', 'ru', 'zh-CN', 'zh-TW'];
+const labels = {
+  library: ['Library', 'ライブラリ', 'Библиотека', '资料库', '資料庫'],
+  open: ['Open library', '一覧を開く', 'Открыть библиотеку', '打开资料库', '開啟資料庫'],
+  settings: ['Settings', '設定', 'Настройки', '设置', '設定'],
+  search: ['Search titles', 'タイトルで検索', 'Поиск по названию', '搜索标题', '搜尋標題'],
+  refresh: ['Refresh', '更新', 'Обновить', '刷新', '重新整理'],
+  previous: ['Previous', '前へ', 'Назад', '上一页', '上一頁'],
+  next: ['Next', '次へ', 'Далее', '下一页', '下一頁'],
+  loading: ['Opening your cabinet…', 'ライブラリを開いています…', 'Открываем библиотеку…', '正在打开资料库…', '正在開啟資料庫…'],
+  unpaired: ['Pair with your local companion to see your cards.', 'カードを表示するには、ローカルのコンパニオンとペアリングしてください。', 'Подключите локальное приложение, чтобы увидеть карточки.', '请与本地配套程序配对以查看角色卡。', '請與本機配套程式配對以檢視角色卡。'],
+  unavailable: ['Cannot open the library. Check that the local companion is running.', 'ライブラリを開けません。ローカルのコンパニオンが起動しているか確認してください。', 'Не удалось открыть библиотеку. Проверьте, запущено ли локальное приложение.', '无法打开资料库。请检查本地配套程序是否正在运行。', '無法開啟資料庫。請檢查本機配套程式是否正在執行。'],
+  empty: ['Your library has no cards yet.', 'ライブラリにはまだカードがありません。', 'В библиотеке пока нет карточек.', '资料库中还没有角色卡。', '資料庫中還沒有角色卡。'],
+  noMatch: ['No titles match your search.', '一致するタイトルがありません。', 'Таких названий нет.', '没有匹配的标题。', '沒有相符的標題。'],
+  untitled: ['Untitled', '無題', 'Без названия', '无标题', '無標題'],
+  missing: ['Cannot open this card. Check the library and the local companion.', 'カードを開けません。ライブラリとローカルのコンパニオンを確認してください。', 'Не удалось открыть карточку. Проверьте библиотеку и локальное приложение.', '无法打开此角色卡。请检查资料库和本地配套程序。', '無法開啟這張角色卡。請檢查資料庫和本機配套程式。'],
+  download: ['Download PNG', 'PNG をダウンロード', 'Скачать PNG', '下载 PNG', '下載 PNG'],
+  downloadFailed: ['Could not download the PNG. Try again.', 'PNG をダウンロードできませんでした。もう一度お試しください。', 'Не удалось скачать PNG. Повторите попытку.', '无法下载 PNG。请重试。', '無法下載 PNG。請再試一次。'],
+  drag: ['Drag the cover to your local SillyTavern window.', '表紙をローカルの SillyTavern ウィンドウにドラッグします。', 'Перетащите обложку в окно локального SillyTavern.', '将封面拖到本地 SillyTavern 窗口。', '將封面拖曳到本機 SillyTavern 視窗。'],
+  dragFailed: ['Cannot start the transfer. Check the local companion and drag again.', '転送を開始できません。ローカルのコンパニオンを確認し、もう一度ドラッグしてください。', 'Не удалось начать передачу. Проверьте локальное приложение и перетащите карточку ещё раз.', '无法开始传输。请检查本地配套程序，然后重新拖动。', '無法開始傳輸。請檢查本機配套程式，然後重新拖曳。'],
+  name: ['Name', '名前', 'Имя', '姓名', '姓名'],
+  nickname: ['Nickname', 'ニックネーム', 'Прозвище', '昵称', '暱稱'],
+  description: ['Description', '説明', 'Описание', '描述', '描述'],
+  personality: ['Personality', '性格', 'Характер', '性格', '性格'],
+  scenario: ['Scenario', 'シナリオ', 'Сценарий', '场景', '情境'],
+  first_mes: ['First message', '最初のメッセージ', 'Первое сообщение', '开场白', '開場白'],
+  mes_example: ['Example dialogue', '会話例', 'Примеры диалогов', '对话示例', '對話範例'],
+  alternate_greetings: ['Alternate greetings', '別のあいさつ', 'Другие приветствия', '备选开场白', '其他開場白'],
+  group_only_greetings: ['Group greetings', 'グループ用のあいさつ', 'Приветствия для группы', '群聊开场白', '群組開場白'],
+  creator_notes: ['Creator notes', '作者のメモ', 'Заметки автора', '作者备注', '作者備註'],
+  system_prompt: ['System prompt', 'システムプロンプト', 'Системная инструкция', '系统提示词', '系統提示詞'],
+  post_history_instructions: ['Instructions after chat history', '会話履歴の後の指示', 'Инструкции после истории чата', '聊天记录后的指令', '聊天記錄後的指令'],
+  creator: ['Creator', '作者', 'Автор', '作者', '作者'],
+  character_version: ['Card version', 'カードのバージョン', 'Версия карточки', '角色卡版本', '角色卡版本'],
+  character_book: ['Lorebook', 'ロアブック', 'Книга мира', '世界书', '世界書'],
+  entry: ['Entry', '項目', 'Запись', '条目', '條目'],
+  other: ['Other fields', 'その他の項目', 'Другие поля', '其他字段', '其他欄位'],
+  privateNote: ['Private note', '非公開メモ', 'Личная заметка', '私人笔记', '私人筆記'],
+  companion: ['Local companion', 'ローカルのコンパニオン', 'Локальное приложение', '本地配套程序', '本機配套程式'],
+  origin: ['Start the companion with this value for -origin:', 'コンパニオンを起動するときに -origin にこの値を指定します。', 'При запуске приложения укажите это значение для -origin:', '启动配套程序时，将 -origin 设为以下值：', '啟動配套程式時，請將 -origin 設為以下值：'],
+  trust: [
+    'Use only a trusted companion port. The local process on that port receives your token before the library check.',
+    '信頼できるポートだけを指定してください。ライブラリの確認前にそのポートのローカルプロセスにトークンが送信されます。',
+    'Выберите доверенный порт. До проверки библиотеки токен получит локальный процесс на этом порту.',
+    '请仅使用可信的本地端口。扩展会先把令牌发送给该端口上的本地进程，再检查资料库。',
+    '請僅使用可信任的本機連接埠。擴充功能會先將權杖傳給該連接埠上的本機程序，再檢查資料庫。'
+  ],
+  stOrigin: ['SillyTavern origin', 'SillyTavern のオリジン', 'Адрес SillyTavern', 'SillyTavern 来源地址', 'SillyTavern 來源位址'],
+  dropHelp: [
+    'Enter a trusted local origin with its port, such as http://localhost:8000. Leave it blank to disable drops.',
+    '信頼するローカルのオリジンとポートを入力してください（例：http://localhost:8000）。空欄でドロップを無効にします。',
+    'Введите доверенный локальный адрес с портом, например http://localhost:8000. Оставьте поле пустым для отключения перетаскивания.',
+    '请输入可信的本地地址和端口，例如 http://localhost:8000。留空可禁用拖放。',
+    '請輸入信任的本機位址和連接埠，例如 http://localhost:8000。留空可停用拖放。'
+  ],
+  port: ['Port', 'ポート', 'Порт', '端口', '連接埠'],
+  token: ['Pairing token', 'ペアリングトークン', 'Токен подключения', '配对令牌', '配對權杖'],
+  pair: ['Pair', 'ペアリング', 'Подключить', '配对', '配對'],
+  paired: ['Paired', 'ペアリング済み', 'Подключено', '已配对', '已配對'],
+  forget: ['Forget pairing', 'ペアリングを解除', 'Забыть подключение', '取消配对', '取消配對'],
+  pairFailed: ['Cannot pair. Check the port, token and -origin value.', 'ペアリングできません。ポート、トークン、-origin の値を確認してください。', 'Не удалось подключиться. Проверьте порт, токен и значение -origin.', '无法配对。请检查端口、令牌和 -origin 值。', '無法配對。請檢查連接埠、權杖和 -origin 值。'],
+  storageError: ['Cannot access extension storage. Try again.', '拡張機能のストレージにアクセスできません。もう一度お試しください。', 'Нет доступа к хранилищу расширения. Повторите попытку.', '无法访问扩展存储空间。请重试。', '無法存取擴充功能儲存空間。請再試一次。'],
+  preferences: ['Display and export', '表示とエクスポート', 'Вид и экспорт', '显示与导出', '顯示與匯出'],
+  language: ['Language', '言語', 'Язык', '语言', '語言'],
+  theme: ['Theme', 'テーマ', 'Тема', '主题', '佈景主題'],
+  system: ['Use system setting', 'システム設定に従う', 'Системная', '跟随系统', '跟隨系統'],
+  light: ['Light', 'ライト', 'Светлая', '浅色', '淺色'],
+  dark: ['Dark', 'ダーク', 'Тёмная', '深色', '深色'],
+  hideTitles: ['Hide titles in the library', 'ライブラリでタイトルを隠す', 'Скрыть названия в библиотеке', '隐藏资料库中的标题', '隱藏資料庫中的標題'],
+  creatorOverride: ['Creator name for PNG exports', 'PNG 出力時の作者名', 'Имя автора при экспорте в PNG', '导出 PNG 时使用的作者名', '匯出 PNG 時的作者名稱'],
+  creatorHelp: ['Leave this blank to keep the original creator name.', '空欄にすると元の作者名を使います。', 'Оставьте поле пустым, чтобы сохранить исходное имя автора.', '留空以保留原作者名。', '留空以保留原作者名稱。'],
+  imports: ['Web imports', 'ウェブからのインポート', 'Импорт с сайтов', '网页导入', '網頁匯入'],
+  offline: ['Offline mode', 'オフラインモード', 'Автономный режим', '离线模式', '離線模式'],
+  enabled: ['Allow imports from websites', 'ウェブサイトからのインポートを許可', 'Разрешить импорт с сайтов', '允许从网站导入', '允許從網站匯入'],
+  preview: ['Open a preview after import', 'インポート後にプレビューを開く', 'Открывать карточку после импорта', '导入后自动预览', '匯入後自動預覽'],
+  sites: ['Allowed sites', '許可するサイト', 'Разрешённые сайты', '允许的网站', '允許的網站'],
+  automatic: ['Changes save automatically.', '変更は自動で保存されます。', 'Изменения сохраняются автоматически.', '更改会自动保存。', '變更會自動儲存。'],
+  privacy: ['Privacy', 'プライバシー', 'Конфиденциальность', '隐私', '隱私權'],
+  privacyLocal: [
+    'The extension stores your pairing token in its own IndexedDB. It contacts the companion over loopback only. It collects no analytics.',
+    '拡張機能は専用の IndexedDB にペアリングトークンを保存します。コンパニオンとの通信にはループバックのみを使います。利用統計は収集しません。',
+    'Расширение хранит токен в своей базе IndexedDB. Оно связывается с приложением только через локальный адрес loopback и не собирает статистику.',
+    '扩展将配对令牌保存在自己的 IndexedDB 中。它只通过回环地址连接配套程序，不收集使用统计数据。',
+    '擴充功能將配對權杖儲存在自己的 IndexedDB 中。它只透過回送位址連線至配套程式，不收集使用統計資料。'
+  ],
+  privacyWeb: [
+    'Save to Cabinet sends the card, source address and artwork to your companion. It contacts the site and supported image hosts. BotBooru and AICharacterCards downloads use your site login token if present. Only the site’s own download service receives that token.',
+    '「Cabinet に保存」はサイトと対応画像ホストからカードと画像を取得し、元の URL と共にコンパニオンへ送ります。BotBooru と AICharacterCards のログイントークンは、各サイトのダウンロードサービスだけに送ります。',
+    'При сохранении расширение загружает карточку и изображения с сайта и разрешённых серверов. Оно отправляет их и адрес страницы локальному приложению. Токен входа BotBooru или AICharacterCards получает только служба загрузки соответствующего сайта.',
+    '保存到 Cabinet 时，扩展从网站和支持的图片服务下载角色卡和图片，并连同来源网址发送到本地配套程序。BotBooru 和 AICharacterCards 的登录令牌只发送到对应网站的下载服务。',
+    '儲存至 Cabinet 時，擴充功能從網站和支援的圖片服務下載角色卡和圖片，並連同來源網址傳送至本機配套程式。BotBooru 和 AICharacterCards 的登入權杖只會傳送至各自的下載服務。'
+  ],
+  privacyOffline: [
+    'Offline mode blocks new web imports. You can still use your local library and export cards.',
+    'オフラインモードではウェブからのインポートを停止します。ローカルのライブラリとカードのエクスポートは引き続き使えます。',
+    'Автономный режим отключает импорт с сайтов. Локальная библиотека и экспорт карточек остаются доступны.',
+    '离线模式会停用网页导入。你仍可使用本地资料库和导出角色卡。',
+    '離線模式會停用網頁匯入。你仍可使用本機資料庫及匯出角色卡。'
+  ],
+  privacyDrop: [
+    'The extension sends a card to local SillyTavern only when you drag it there and release it.',
+    'ローカルの SillyTavern にカードをドラッグしてドロップしたときだけ、拡張機能がカードを送信します。',
+    'Расширение отправляет карточку в локальный SillyTavern, только когда вы перетаскиваете её туда и отпускаете.',
+    '只有将角色卡拖到本地 SillyTavern 并松开时，扩展才会发送该卡。',
+    '只有將角色卡拖曳到本機 SillyTavern 並放開時，擴充功能才會傳送該卡。'
+  ]
+};
+
+export function text(key, lang) {
+  return labels[key][languages.indexOf(lang)] ?? labels[key][0];
+}

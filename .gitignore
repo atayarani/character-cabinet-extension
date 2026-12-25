@@ -1,0 +1,24 @@
+# Local browser state, pairing files, private libraries and releases
+.DS_Store
+.env*
+pairing-token*
+*.key
+*.pem
+*.crx
+*.xpi
+*.zip
+*.sqlite*
+*.db*
+*.log
+node_modules/
+config/
+data/
+profiles/
+backups/
+assets/
+exports/
+*.png
+*.apng
+!/extension/mark16.png
+!/extension/mark48.png
+!/extension/mark128.png
