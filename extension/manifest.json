@@ -3,7 +3,7 @@
   "name": "Character Cabinet Browser Companion",
   "description": "Browse a paired Character Cabinet library, save cards from supported sites and drag cards into local SillyTavern.",
   "version": "1.0.0",
-  "minimum_chrome_version": "140",
+  "minimum_chrome_version": "144",
   "icons": { "16": "mark16.png", "48": "mark48.png", "128": "mark128.png" },
   "action": { "default_popup": "index.html?popup" },
   "options_page": "index.html?settings",
