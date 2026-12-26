@@ -56,7 +56,7 @@ function validId(id) {
 }
 
 function digest(value) {
-  if (typeof value !== 'string' || !/^[0-9a-f]{64}$/.test(value)) throw new Error('Invalid image ID.');
+  if (typeof value !== 'string' || !/^[0-9a-f]{64}$/.test(value)) throw new Error('Invalid asset ID.');
   return value;
 }
 
@@ -68,7 +68,7 @@ export function client({ port, token, libraryId }) {
   const policy = { cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' };
   let checked = false;
 
-  async function request(path, body, image = false) {
+  async function request(path, body, fileType) {
     if (!libraryId && path !== 'health') throw new Error('Pair the companion first.');
     // Catch a wrong port before sending credentials. This is not server authentication.
     if (!checked) {
@@ -97,9 +97,9 @@ export function client({ port, token, libraryId }) {
     if (!/^[0-9a-f]{32}$/.test(id ?? '') || (libraryId && id !== libraryId)) {
       throw new Error('The companion did not confirm the paired library.');
     }
-    if (image) {
+    if (fileType) {
       const file = await response.blob();
-      if (file.type !== 'image/png' || !file.size) throw new Error('Expected a PNG from the companion.');
+      if (file.type !== fileType || !file.size) throw new Error('Unexpected file from the companion.');
       return file;
     }
     const value = await response.json();
@@ -113,10 +113,11 @@ export function client({ port, token, libraryId }) {
 
   return {
     check: () => request('health'),
-    async list() {
+    async list(presets = false) {
+      const collection = presets ? 'presets' : 'cards';
       const records = new Map();
       for (let offset = 0; ; offset += 200) {
-        const batch = await request('cards?limit=200&offset=' + offset);
+        const batch = await request(collection + '?limit=200&offset=' + offset);
         if (!Array.isArray(batch) || batch.length > 200) throw new Error('Invalid library response.');
         const before = records.size;
         for (const card of batch) records.set(validId(card.id), card);
@@ -136,8 +137,18 @@ export function client({ port, token, libraryId }) {
       }
       return record;
     },
-    asset: hash => request('assets/' + digest(hash), undefined, true),
-    png: (id, creator) => request('cards/' + validId(id) + '/png', { creator }, true),
+    asset: hash => request('assets/' + digest(hash), undefined, 'image/png'),
+    preset: hash => request('assets/' + digest(hash), undefined, 'application/json'),
+    png: (id, creator) => request('cards/' + validId(id) + '/png', { creator }, 'image/png'),
+    async saveDocument(kind, source, file) {
+      const upload = await request('assets', new Blob([file], { type: 'application/json' }));
+      const asset = digest(upload.sha256);
+      const result = await request('site-documents', { kind, source, asset });
+      validId(result.id);
+      if (kind === 'preset' && result.id !== asset) throw new Error('Unexpected preset ID.');
+      if (typeof result.duplicate !== 'boolean') throw new Error('Check the library before you retry.');
+      return { duplicate: result.duplicate };
+    },
     async upload(bytes, original = false) {
       const file = new Blob([bytes], { type: original ? 'image/png' : 'application/octet-stream' });
       const result = await request(original ? 'assets' : 'site-covers', file);

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { client } from './extension/client.js';
-import { route, saveCard } from './extension/sites.js';
+import { route, saveCard, saveDocument } from './extension/sites.js';
 import { text } from './extension/strings.js';
 import { appearance, parseGhosttyTheme } from './extension/theme.js';
 
@@ -62,7 +62,9 @@ const hash = 'b'.repeat(64);
 const png = new Blob([Uint8Array.fromHex('89504e470d0a1a0a')]);
 const calls = [];
 globalThis.location = { origin: 'chrome-extension://test' };
-let server = id, payload, chubCapability = 1;
+let server = id, payload, chubCapability = 1, documentCapability = 1, uploadedJSON;
+const book = '{ "name":"Atlas", "entries":{"0":{"id":9007199254740993}} }\n';
+const preset = '{"name":"Example","definition":{"config":{"seed":9007199254740993,"temperature":0.7}}}';
 const chubData = { definition: { name: 'Example', first_message: 'Hello', alternate_greetings: ['Hi'] }, topics: ['demo'] };
 const reply = body => Response.json(body, { headers: { 'X-CCM-Library-ID': server } });
 globalThis.fetch = async (href, init) => {
@@ -85,23 +87,41 @@ globalThis.fetch = async (href, init) => {
     assert.equal(init.headers.Authorization, 'Bearer ' + token);
     const pin = init.headers['X-CCM-Library-ID'];
     if (url.pathname !== '/v1/health') assert.equal(pin, id);
-    if (url.pathname === '/v1/health') return reply({ ardia_library: 1, ardia_site_processing: 1, ardia_png_export: 1, site_gallery: 1, chub_site_data: chubCapability });
+    if (url.pathname === '/v1/health') return reply({ ardia_library: 1, ardia_site_processing: 1, ardia_png_export: 1, site_gallery: 1, site_documents: documentCapability, chub_site_data: chubCapability });
     if (url.pathname === '/v1/cards') return reply(url.searchParams.get('offset') === '0'
       ? Array.from({ length: 200 }, (_, i) => ({ id: `c${i}` })) : [{ id: 'last' }]);
     if (url.pathname === '/v1/cards/demo') return reply({ document: { data: {} }, lorebook: { id: 'sample', revision: 3 } });
     if (url.pathname === '/v1/lorebooks/sample' && url.search === '?revision=3') return reply({ document: { name: 'pinned' } });
+    if (url.pathname === '/v1/presets') return reply([{ id: hash, title: 'Example', source: {site: 'chub'} }]);
+    if (url.pathname === '/v1/assets/' + hash) return new Response(preset, {headers: {
+      'X-CCM-Library-ID': server, 'Content-Type': 'application/json'
+    }});
+    if (url.pathname === '/v1/site-documents') {
+      payload = JSON.parse(init.body);
+      return reply({ id: payload.kind === 'preset' ? hash : 'atlas', duplicate: true });
+    }
     if (url.pathname === '/v1/site-imports') {
       payload = JSON.parse(init.body);
       return reply({ card_id: 'saved', duplicate: false });
     }
     if (['/v1/site-covers', '/v1/assets'].includes(url.pathname)) {
       assert.ok(init.body.size);
-      if (url.pathname === '/v1/assets') assert.deepEqual(await init.body.bytes(), await png.bytes());
+      if (init.body.type === 'application/json') {
+        assert.equal(url.pathname, '/v1/assets');
+        uploadedJSON = await init.body.text();
+      } else if (url.pathname === '/v1/assets') assert.deepEqual(await init.body.bytes(), await png.bytes());
       return reply({ sha256: hash });
     }
   } else {
     assert.equal(init.headers, undefined);
     assert.ok(manifest.host_permissions.includes(url.origin + '/*'));
+    if (url.host === 'api.chub.ai' && url.pathname.startsWith('/api/lorebooks/')) {
+      return Response.json({ node: { id: 18, definition: {embedded_lorebook: {entries: []}} } });
+    }
+    if (url.href === 'https://api.chub.ai/api/v4/projects/18/repository/files/raw%252Fsillytavern_raw.json/raw') return new Response(book);
+    if (url.host === 'api.chub.ai' && url.pathname.startsWith('/api/presets/')) {
+      return new Response(`{"node":{"id":18,"definition":${preset}}}`);
+    }
     if (url.host === 'api.chub.ai') return Response.json({ node: { id: 17, fullPath: 'author/name', hasGallery: true, ...chubData } });
     if (url.host === 'ro.chub.ai') return Response.json({ page: 1, count: 1, nodes: [{ primary_image_path: 'https://avatars.charhub.io/art/image.png' }] });
     if (url.host === 'character-tavern.com') return Response.json(url.pathname.endsWith('author/name') ? { card: { id: 1 } } : ['extra']);
@@ -129,6 +149,8 @@ server = id;
 for (const url of ['http://botbooru.com/character/7', 'https://botbooru.com:8080/character/7',
   'https://chub.ai.evil.invalid/characters/1', 'https://user@chub.ai/characters/1',
   'https://www.chub.ai/characters/a/%2F', 'https://chub.ai/characters/%25/xyz',
+  'https://chub.ai/lorebooks', 'https://chub.ai/presets/author/slug/edit', 'https://characterhub.org/presets/a/%2f',
+  'https://botbooru.com/lorebook/0', 'https://botbooru.com/preset/17', 'https://botbooru.com/lorebooks',
   'https://botbooru.com/q/7', 'https://botbooru.com/character/0', 'https://aicharactercards.com/cards/abc']) {
   assert.equal(route(url), null, url);
 }
@@ -164,6 +186,33 @@ assert.ok(!calls.some(url => url.includes('evil.invalid') || url.includes('local
 const page = route('https://botbooru.com/character/7');
 await assert.rejects(saveCard(api, page, {}, async () => new Blob(['HTML'])), /PNG/);
 await assert.rejects(saveCard(api, page, { gallery: Array.from({ length: 241 }, (_, i) => i) }, tab), /240/);
+for (const [site, kind, path] of [
+  ['chub', 'lorebook', 'chub.ai/lorebooks/author/atlas'],
+  ['characterhub', 'lorebook', 'www.characterhub.org/lorebooks/18/'],
+  ['botbooru', 'lorebook', 'botbooru.com/lorebook/18'],
+  ['chub', 'preset', 'chub.ai/presets/18'],
+  ['characterhub', 'preset', 'characterhub.org/presets/author/demo']
+]) {
+  const url = 'https://' + path;
+  const item = route(url + '?private=1#discard');
+  assert.equal(item.kind, kind);
+  uploadedJSON = null;
+  const saved = await saveDocument(api, item, async action => {
+    assert.equal(site, 'botbooru');
+    assert.equal(action, 'lorebook');
+    return new Blob([book]);
+  });
+  assert.equal(saved.duplicate, true);
+  assert.equal(uploadedJSON, kind === 'lorebook' ? book : preset);
+  assert.deepEqual(payload, { kind, source: { site, url, remote_id: '18' }, asset: hash });
+}
+assert.equal((await api.list(true))[0].id, hash);
+assert.equal(await (await api.preset(hash)).text(), preset);
+const bookPage = route('https://botbooru.com/lorebook/18');
+await assert.rejects(saveDocument(api, bookPage, async () => new Blob(['{}'])), /Invalid lorebook/);
+documentCapability = undefined;
+await assert.rejects(saveDocument(api, bookPage, () => assert.fail('must check capabilities before download')), /Update/);
+documentCapability = 1;
 // Exercise the real message handler. Rejected requests must never contact a site or the companion.
 let handler;
 const prefs = { enabled: true };
@@ -195,7 +244,13 @@ assert.ok((await send('https://chub.ai/characters/123', save)).error);
 assert.ok((await send(page.url, save, 1)).error);
 const spa = await send('https://botbooru.com/', { op: 'options', url: page.url });
 assert.equal(spa.site, 'botbooru');
+const bookOptions = await send(page.url, {op: 'options', url: bookPage.url});
+assert.equal(bookOptions.kind, 'lorebook');
+prefs.sites = { botbooru: false };
+assert.equal((await send(page.url, {op: 'options', url: bookPage.url})).site, null);
+prefs.sites = {};
 prefs.offline = true;
+assert.equal((await send(page.url, {op: 'options', url: bookPage.url})).site, null);
 assert.ok((await send(page.url, save)).error);
 assert.equal(calls.length, before);
-console.log('Passed: package, pairing, pagination, pinned lorebook, seven site fixtures, worker boundaries and rejection cases.');
+console.log('Passed: package, pairing, pagination, pinned lorebook, standalone books, presets, seven site fixtures, worker boundaries and rejection cases.');

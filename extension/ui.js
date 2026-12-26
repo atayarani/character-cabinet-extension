@@ -14,6 +14,7 @@ const query = new URLSearchParams(location.search);
 const popup = query.has('popup');
 const settings = query.has('settings');
 const view = query.get('view');
+const presets = query.has('presets') && !settings && !view;
 const size = popup ? 9 : 24;
 const $ = id => document.getElementById(id);
 const t = key => text(key, prefs.lang);
@@ -235,6 +236,14 @@ function renderPage() {
       grid.append(visible.get(id));
       continue;
     }
+    if (presets) {
+      const button = add(grid, 'button');
+      button.dataset.id = id;
+      add(button, 'strong', card.title || t('untitled'));
+      add(button, 'small', `${sites[card.source.site]} · ${t('downloadJSON')}`);
+      button.onclick = () => download(card, button);
+      continue;
+    }
     const link = add(grid, 'a');
     link.dataset.id = id;
     link.href = `?view=${encodeURIComponent(id)}`;
@@ -247,7 +256,7 @@ function renderPage() {
   $('next').disabled = page + 1 >= pages;
   $('page').textContent = `${page + 1} / ${pages}`;
   $('page').parentElement.hidden = pages < 2;
-  notice(matches.length ? '' : cards.length ? 'noMatch' : 'empty');
+  notice(matches.length ? '' : cards.length ? 'noMatch' : presets ? 'emptyPresets' : 'empty');
 }
 
 function turn(delta) {
@@ -257,20 +266,21 @@ function turn(delta) {
   window.scrollTo(0, 0);
 }
 
-async function download(card) {
-  $('download').disabled = true;
-  $('downloadStatus').textContent = '';
+async function download(card, button = $('download')) {
+  const status = presets ? $('dragStatus') : $('downloadStatus');
+  button.disabled = true;
+  status.textContent = '';
   try {
-    const blob = await api.png(card.id, prefs.creator || undefined);
+    const blob = presets ? await api.preset(card.id) : await api.png(card.id, prefs.creator || undefined);
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
-    link.download = `${(card.title || t('untitled')).replace(/[\\/:*?"<>|]/g, '_')}.png`;
+    link.download = `${(card.title || t('untitled')).replace(/[\\/:*?"<>|]/g, '_')}.${presets ? 'json' : 'png'}`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 30000);
   } catch {
-    $('downloadStatus').textContent = t('downloadFailed');
+    status.textContent = t(presets ? 'presetFailed' : 'downloadFailed');
   } finally {
-    $('download').disabled = false;
+    button.disabled = false;
   }
 }
 
@@ -359,7 +369,7 @@ async function refresh() {
     if (current !== request) return;
     if (!paired) return notice('unpaired', true);
     const client = await connect();
-    const result = view ? await client.card(view) : await client.list();
+    const result = view ? await client.card(view) : await client.list(presets);
     if (current !== request) return;
     api = client;
     notice('');
@@ -373,12 +383,16 @@ async function refresh() {
   }
 }
 
+if (presets) {
+  $('collectionTitle').dataset.text = 'presets';
+  $('cards').className = 'presets';
+}
 if (popup) {
   document.documentElement.classList.add('popup');
   $('home').dataset.text = 'open';
   for (const link of document.links) link.target = '_blank';
 } else {
-  $(settings ? 'settingsLink' : 'home').setAttribute('aria-current', settings || !view ? 'page' : 'location');
+  $(settings ? 'settingsLink' : presets ? 'presetsLink' : 'home').setAttribute('aria-current', settings || !view ? 'page' : 'location');
 }
 if (settings) initSettings();
 $('search').oninput = () => { page = 0; renderPage(); };

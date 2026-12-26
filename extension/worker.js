@@ -1,5 +1,5 @@
 import { connect } from './client.js';
-import { route, saveCard } from './sites.js';
+import { route, saveCard, saveDocument } from './sites.js';
 
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === 'install') chrome.runtime.openOptionsPage();
@@ -11,24 +11,24 @@ function fromTab(sender, page, ticket) {
     const answer = await chrome.tabs.sendMessage(sender.tab.id, { ticket, page, kind, image, offset }, {
       documentId: sender.documentId
     });
-    if (!answer || answer.error) throw new Error(answer?.error || 'Refresh the character page.');
+    if (!answer || answer.error) throw new Error(answer?.error || 'Refresh the page.');
     return answer;
   };
   return async (kind, image) => {
     if (kind === 'data' || kind === 'details') return (await ask(kind)).data;
     const parts = [];
     let size = 0;
-    const max = (kind === 'png' ? 256 : 32) * 1024 * 1024;
+    const max = (kind === 'png' ? 256 : kind === 'lorebook' ? 4 : 32) * 1024 * 1024;
     do {
       const { chunk, done } = await ask(kind, image, size);
-      if (typeof chunk !== 'string' || !chunk.length || chunk.length > 512 * 1024) throw new Error('Invalid image slice.');
+      if (typeof chunk !== 'string' || !chunk.length || chunk.length > 512 * 1024) throw new Error('Invalid download slice.');
       const bytes = Uint8Array.fromBase64(chunk);
       size += bytes.length;
-      if (size > max) throw new Error('Image too large.');
+      if (size > max) throw new Error('Download too large.');
       parts.push(bytes);
       if (done) return new Blob(parts);
     } while (size < max);
-    throw new Error('Incomplete image.');
+    throw new Error('Incomplete download.');
   };
 }
 
@@ -79,14 +79,15 @@ async function handle(message, sender) {
   const prefs = await chrome.storage.local.get(['offline', 'enabled', 'sites', 'preview', 'lang']);
   const enabled = page && page.url === message.url && new URL(page.url).origin === new URL(sender.url).origin &&
     prefs.enabled === true && !prefs.offline && prefs.sites?.[page.site] !== false;
-  if (message.op === 'options') return { site: enabled ? page.site : null, lang: prefs.lang };
+  if (message.op === 'options') return { site: enabled ? page.site : null, kind: page?.kind, lang: prefs.lang };
   if (message.op !== 'save' || !enabled || !uuid.test(message.ticket)) throw new Error('Import disabled or page changed.');
   const tab = fromTab(sender, page, message.ticket);
   const details = await tab('details');
-  const result = await saveCard(await connect(), page, details, tab);
+  const api = await connect();
+  const result = page.kind === 'card' ? await saveCard(api, page, details, tab) : await saveDocument(api, page, tab);
   // Never report a failed import because opening a preview failed after the commit.
   await chrome.storage.local.set({ revision: crypto.randomUUID() }).catch(() => {});
-  if (!result.duplicate && prefs.preview !== false) {
+  if (result.card_id && !result.duplicate && prefs.preview !== false) {
     await chrome.tabs.create({ url: chrome.runtime.getURL('index.html?view=' + result.card_id) }).catch(() => {});
   }
   return { duplicate: result.duplicate };

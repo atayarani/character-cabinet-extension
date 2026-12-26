@@ -3,6 +3,10 @@ const languages = ['en', 'ja', 'ru', 'zh-CN', 'zh-TW'];
 const labels = {
   library: ['Library', 'ライブラリ', 'Библиотека', '资料库', '資料庫'],
   open: ['Open library', '一覧を開く', 'Открыть библиотеку', '打开资料库', '開啟資料庫'],
+  presets: ['Presets', 'プリセット', 'Пресеты', '预设', '預設'],
+  emptyPresets: ['No saved presets yet.', '保存したプリセットはありません。', 'Нет сохранённых пресетов.', '尚未保存预设。', '尚未儲存預設。'],
+  downloadJSON: ['Download JSON', 'JSON をダウンロード', 'Скачать JSON', '下载 JSON', '下載 JSON'],
+  presetFailed: ['Could not download the preset.', 'プリセットをダウンロードできませんでした。', 'Не удалось скачать пресет.', '无法下载预设。', '無法下載預設。'],
   settings: ['Settings', '設定', 'Настройки', '设置', '設定'],
   search: ['Search titles', 'タイトルで検索', 'Поиск по названию', '搜索标题', '搜尋標題'],
   refresh: ['Refresh', '更新', 'Обновить', '刷新', '重新整理'],
@@ -89,11 +93,11 @@ const labels = {
     '擴充功能將配對權杖儲存在自己的 IndexedDB 中。它只透過回送位址連線至配套程式，不收集使用統計資料。'
   ],
   privacyWeb: [
-    'Save to Cabinet sends the card, source address and artwork to your companion. It contacts the site and supported image hosts. BotBooru and AICharacterCards downloads use your site login token if present. Only the site’s own download service receives that token.',
-    '「Cabinet に保存」はサイトと対応画像ホストからカードと画像を取得し、元の URL と共にコンパニオンへ送ります。BotBooru と AICharacterCards のログイントークンは、各サイトのダウンロードサービスだけに送ります。',
-    'При сохранении расширение загружает карточку и изображения с сайта и разрешённых серверов. Оно отправляет их и адрес страницы локальному приложению. Токен входа BotBooru или AICharacterCards получает только служба загрузки соответствующего сайта.',
-    '保存到 Cabinet 时，扩展从网站和支持的图片服务下载角色卡和图片，并连同来源网址发送到本地配套程序。BotBooru 和 AICharacterCards 的登录令牌只发送到对应网站的下载服务。',
-    '儲存至 Cabinet 時，擴充功能從網站和支援的圖片服務下載角色卡和圖片，並連同來源網址傳送至本機配套程式。BotBooru 和 AICharacterCards 的登入權杖只會傳送至各自的下載服務。'
+    'Save to Cabinet sends the card, lorebook or preset and its source address to your companion. It includes artwork for cards. It contacts the site and supported image hosts. BotBooru and AICharacterCards downloads use your site login token if present. Only the site’s own download service receives that token.',
+    '「Cabinet に保存」はサイトと対応画像ホストからカードと画像、ロアブック、またはプリセットを取得し、元の URL と共にコンパニオンへ送ります。BotBooru と AICharacterCards のログイントークンは、各サイトのダウンロードサービスだけに送ります。',
+    'При сохранении расширение загружает карточку с изображениями, книгу мира или пресет с сайта и разрешённых серверов. Оно отправляет их и адрес страницы локальному приложению. Токен входа BotBooru или AICharacterCards получает только служба загрузки соответствующего сайта.',
+    '保存到 Cabinet 时，扩展从网站和支持的图片服务下载角色卡和图片、世界书或预设，并连同来源网址发送到本地配套程序。BotBooru 和 AICharacterCards 的登录令牌只发送到对应网站的下载服务。',
+    '儲存至 Cabinet 時，擴充功能從網站和支援的圖片服務下載角色卡和圖片、世界書或預設，並連同來源網址傳送至本機配套程式。BotBooru 和 AICharacterCards 的登入權杖只會傳送至各自的下載服務。'
   ],
   privacyOffline: [
     'Offline mode blocks new web imports. You can still use your local library and export cards.',

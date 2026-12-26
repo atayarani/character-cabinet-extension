@@ -1,11 +1,11 @@
 const sites = {
-  'botbooru.com': ['botbooru', /^character\/([1-9]\d*)$/],
+  'botbooru.com': ['botbooru', /^(?:character|lorebook)\/([1-9]\d*)$/],
   'aicharactercards.com': ['aicc', /^(?:cards\/([1-9]\d*)|charactercards\/(?:[^/]+\/)*([^/]+\/[^/]+))$/],
   'jannyai.com': ['jannyai', /^characters\/([\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})(?:[-_][^/]+)?$/i],
   'app.wyvern.chat': ['wyvern', /^(?:profiles\/[^/]+\/)?characters\/([^/]+)$/],
   'character-tavern.com': ['character_tavern', /^character\/([^/]+\/[^/]+)$/],
-  'chub.ai': ['chub', /^characters\/([1-9]\d*|[^/]+\/[^/]+)$/],
-  'characterhub.org': ['characterhub', /^characters\/([1-9]\d*|[^/]+\/[^/]+)$/]
+  'chub.ai': ['chub', /^(?:characters|lorebooks|presets)\/([1-9]\d*|[^/]+\/[^/]+)$/],
+  'characterhub.org': ['characterhub', /^(?:characters|lorebooks|presets)\/([1-9]\d*|[^/]+\/[^/]+)$/]
 };
 
 function segment(text) {
@@ -23,7 +23,8 @@ export function route(href) {
     const match = pattern?.exec(url.pathname.slice(1).replace(/\/$/, ''));
     if (!match) return null;
     const key = (match[1] ?? match[2]).split('/').map(part => segment(decodeURIComponent(part))).join('/');
-    return { site, key, url: url.origin + url.pathname };
+    const kind = /^\/lorebooks?\//.test(url.pathname) ? 'lorebook' : url.pathname.startsWith('/presets/') ? 'preset' : 'card';
+    return { site, kind, key, url: url.origin + url.pathname };
   } catch {
     return null;
   }
@@ -42,7 +43,7 @@ async function download(url, limit, external = false) {
   const res = await fetch(url, {
     credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(25000)
   });
-  if (!res.ok) throw new Error(`Site HTTP ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(`Site HTTP ${res.status}`), {status: res.status});
   if (external && !/^image\/(png|gif|webp|jpeg)(;|$)/i.test(res.headers.get('content-type') ?? '')) {
     await res.body?.cancel();
     throw new Error('Unsupported embedded image.');
@@ -146,6 +147,40 @@ async function fetchCard({ site, key }, details, tab) {
     case 'aicc': return { png: await tab('png'), gallery: details.gallery };
     default: throw new Error('Unknown site.');
   }
+}
+
+export async function saveDocument(api, { site, kind, key, url }, tab) {
+  if ((await api.check()).site_documents !== 1) throw new Error('Update the Character Cabinet companion to save lorebooks and presets.');
+  const source = { site, url };
+  let file;
+  if (site === 'botbooru') {
+    source.remote_id = key;
+    file = await tab('lorebook');
+  } else {
+    const response = await download(`https://api.chub.ai/api/${kind}s/${key}?full=true`, 4);
+    // Re-encoding the nested definition must not round JSON numbers.
+    const { node } = JSON.parse(await response.text(), (_, value, context) =>
+      typeof value === 'number' && !Number.isSafeInteger(value) ? JSON.rawJSON(context.source) : value);
+    if (!Number.isSafeInteger(node?.id) || node.id <= 0) throw new Error('Missing project ID.');
+    source.remote_id = String(node.id);
+    if (kind === 'lorebook') {
+      // Prefer the original SillyTavern file. Some projects only publish an embedded book.
+      file = await download(`https://api.chub.ai/api/v4/projects/${node.id}/repository/files/raw%252Fsillytavern_raw.json/raw`, 4)
+        .catch(error => {
+          if (error.status !== 404 || !node.definition?.embedded_lorebook) throw error;
+          return new Blob([JSON.stringify(node.definition.embedded_lorebook)]);
+        });
+    } else {
+      if (!node.definition) throw new Error('Missing preset definition.');
+      file = new Blob([JSON.stringify(node.definition)]);
+    }
+  }
+  const doc = JSON.parse(await file.text());
+  const value = kind === 'preset' ? doc?.definition?.config : doc?.entries;
+  if (!value || typeof value !== 'object' || (kind === 'preset' && (Array.isArray(value) || !Object.keys(value).length))) {
+    throw new Error(`Invalid ${kind} download.`);
+  }
+  return api.saveDocument(kind, source, file);
 }
 
 export async function saveCard(api, page, details, tab) {

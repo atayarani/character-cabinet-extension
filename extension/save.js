@@ -16,7 +16,7 @@
   button.style.cssText = 'cursor:pointer;color:white;background:#125953;border:2px solid white;border-radius:24px;padding:10px 16px;font:600 14px system-ui;box-shadow:0 2px 9px #0004';
   note.style.cssText = 'display:block;max-width:22em;background:#122926;color:white;border-radius:8px;font:14px system-ui;overflow-wrap:anywhere';
   root.append(note, button);
-  let path, site, words, pending, sequence = 0;
+  let path, site, kind, words, pending, sequence = 0;
 
   function collect(site) {
     const urls = selector => Array.from(document.querySelectorAll(selector), el => el.src || el.href).filter(Boolean);
@@ -52,6 +52,8 @@
       if (!job.details.gallery.includes(image)) throw new Error('Unknown gallery item.');
       target = new URL(image, location.origin);
       if (target.origin !== location.origin) throw new Error('Wrong gallery origin.');
+    } else if (site === 'botbooru' && kind === 'lorebook') {
+      target = new URL('/api/lorebooks/' + key + '/download.json', location.origin);
     } else if (site === 'botbooru') {
       target = new URL('/download/png/' + key, location.origin);
       if (localStorage.getItem('botbooru.downloadTagSource') === 'original') target.searchParams.set('tag_source', 'original');
@@ -72,7 +74,7 @@
       signal: AbortSignal.any([AbortSignal.timeout(90000), job.abort.signal])
     });
     if (!response.ok) throw new Error(`Download HTTP ${response.status}`);
-    const limit = { png: 256, art: 32, data: 4 }[kind] * 1024 * 1024;
+    const limit = { png: 256, art: 32, data: 4, lorebook: 4 }[kind] * 1024 * 1024;
     const chunks = [];
     let total = 0;
     for await (const bytes of response.body) {
@@ -86,7 +88,7 @@
   async function read(request, job) {
     const { kind, page, offset, image } = request;
     if (!job || job.ticket !== request.ticket || job.url !== here() || job.url !== page.url || job.site !== page.site) {
-      throw new Error('The character page changed.');
+      throw new Error('The page changed.');
     }
     if (kind === 'details') return { data: job.details };
     if (kind === 'data') return { data: JSON.parse(await (await load(request, job)).text()) };
@@ -107,7 +109,7 @@
 
   button.addEventListener('click', async event => {
     if (!event.isTrusted || !site || pending || path !== here()) return;
-    const job = { ticket: crypto.randomUUID(), url: path, site, details: collect(site), abort: new AbortController() };
+    const job = { ticket: crypto.randomUUID(), url: path, site, details: kind === 'card' ? collect(site) : {}, abort: new AbortController() };
     pending = job;
     button.disabled = true;
     note.textContent = words[1];
@@ -129,6 +131,7 @@
     const prefs = await chrome.runtime.sendMessage({ op: 'options', url: path }).catch(() => null);
     if (stamp !== sequence) return;
     site = prefs?.site;
+    kind = prefs?.kind;
     if (pending && (!site || pending.url !== path)) { pending.abort.abort(); pending = null; }
     if (!site) return;
     const lang = prefs.lang || navigator.language;

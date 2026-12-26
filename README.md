@@ -55,13 +55,29 @@ The companion creates the token on first start. Its default path is `~/.config/c
 
 Drops start disabled. Enter the exact **SillyTavern origin** in **Settings**, for example `http://localhost:8000`. Drag a card onto the trusted SillyTavern page. Clear the origin to disable drops. If your browser cancels the drag, use **Download PNG** for manual import.
 
-## Save cards from websites
+## Save cards, lorebooks and presets from websites
 
 Web imports start disabled. **Offline mode** blocks new web imports without blocking the local library.
 
 1. Enable **Allow imports from websites** in **Settings → Web imports**.
 2. Choose which sites to enable under **Allowed sites**.
-3. Select **Save to Cabinet** on a supported character page.
+3. Select **Save to Cabinet** on a supported card, lorebook or preset page.
+
+### Standalone lorebooks and presets
+
+These saves require a companion that reports `site_documents: 1`. Back up the library before the first start of the updated companion. It upgrades the database to version 6.
+
+| Site | Lorebook page | Preset page |
+| --- | --- | --- |
+| Chub and CharacterHub | `/lorebooks/author/name` or `/lorebooks/ID` | `/presets/author/name` or `/presets/ID` |
+| BotBooru | `/lorebook/ID` | Not supported |
+
+- Open **Lorebooks** in the desktop app to view a saved book. The extension uses the SillyTavern JSON file when available. If Chub returns 404 for that file, the extension uses the published embedded lorebook.
+- Open **Presets** in the extension to search saved presets. Select a preset to download its Chub definition as JSON. The extension does not apply settings or run preset content.
+- The companion saves the source page and project ID. It keeps one copy of each identical JSON download per type. Changed files create separate records without replacing edits.
+- The JSON limit is 4 MiB. These saves do not create character cards or open card previews.
+
+### Character cards
 
 By default, a new card opens in a preview tab. Clear **Open a preview after import** to disable this. The companion checks for duplicates. Saving a card again can add gallery images without opening another preview. A failed import can leave unused assets in the companion.
 
@@ -83,7 +99,7 @@ Site formats, permissions, quotas and sign-in requirements can change. Only impo
 - The extension stores the pairing token in its own IndexedDB. Only extension pages and the worker use it. They send it to `http://127.0.0.1` on the selected port, without redirects. Each successful authenticated request must confirm the paired library ID.
 - **Trust boundary:** The companion uses a bearer token, not mutual authentication. A credential-free `OPTIONS` check catches a wrong port or origin before the first authenticated request. It cannot identify a malicious local service that imitates the companion. Use this extension only on a trusted machine where you control the companion port.
 - `storage` holds preferences and change notifications. The extension does not sync them to a cloud account. No telemetry or remote scripts run.
-- Site scripts check the current page address locally to decide whether to show the save button. They do not download cards on page load. A save sends the source site, page address without query or fragment, card data and artwork to the companion.
+- Site scripts check the current page address locally to decide whether to show the save button. They do not download files on page load. A save sends the source site, page address without query or fragment, and the selected document or card with artwork to the companion.
 - A save can use the current site session. On BotBooru, the content script sends the site login token only to the current BotBooru origin. On AICharacterCards, it sends the site token only to `https://api.aicharactercards.com` for card downloads. The script does not forward either token to the worker or companion.
 - Public API and image requests from the worker omit credentials and reject redirects. Image hosts include `avatars.charhub.io`, `image.jannyai.com`, `imagedelivery.net`, Character Tavern storage, `i.imgur.com` and `files.catbox.moe`. These services can see your IP address and the requested resource.
 - Local drop scripts run on `localhost`, `127.0.0.1` and `[::1]`. The worker checks the saved scheme, host and port before transferring PNG data. A genuine drop on the approved origin sends the file to the page’s character import input. The extension cannot verify which program runs there.
@@ -93,7 +109,7 @@ Keep tokens, libraries, profile directories, card exports and private notes outs
 
 ## Checks
 
-Run `node check.mjs` with Node.js 26 or later. The check uses in-memory responses for all seven site names. It does not use a real account or library. It checks package restrictions, routing, request isolation, the pairing handshake, pagination and pinned lorebook reads. These fixtures do not prove live site compatibility.
+Run `node check.mjs` with Node.js 26 or later. The check uses in-memory responses for all seven site names. It does not use a real account or library. It checks package restrictions, routing, request isolation, the pairing handshake, pagination, pinned lorebook reads, standalone lorebook saves and preset downloads. These fixtures do not prove live site compatibility.
 
 For a browser check, use a disposable profile and a companion with separate `-data-dir` and `-config-dir` paths. Verify pairing, a known test card, PNG export, offline mode and **Forget pairing** before using a personal library.
 
