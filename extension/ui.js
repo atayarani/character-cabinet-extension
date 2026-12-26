@@ -1,9 +1,10 @@
 import {connect, pair, forget, info} from './client.js';
 import {text} from './strings.js';
+import {appearance, parseGhosttyTheme} from './theme.js';
 
 const defaults = {
   enabled: false, offline: false, sites: {}, preview: true, creator: '',
-  lang: 'en', theme: 'system', hideTitles: false, stOrigin: ''
+  lang: 'en', theme: 'system', ghosttyTheme: null, hideTitles: false, stOrigin: ''
 };
 const sites = {
   botbooru: 'BotBooru', chub: 'Chub', characterhub: 'CharacterHub', aicc: 'AICharacterCards',
@@ -36,18 +37,25 @@ function notice(key, setup = false) {
 }
 
 function applyPreferences() {
-  document.documentElement.lang = prefs.lang;
-  document.documentElement.dataset.theme = prefs.theme;
-  document.documentElement.classList.toggle('hideTitles', prefs.hideTitles);
+  const root = document.documentElement;
+  const {mode, scheme, colors, name} = appearance(prefs.theme, prefs.ghosttyTheme);
+  root.lang = prefs.lang;
+  root.dataset.theme = scheme ?? mode;
+  root.toggleAttribute('data-ghostty', scheme !== null);
+  for (const [key, value] of Object.entries(colors)) root.style.setProperty('--ghostty-' + key, value);
+  root.classList.toggle('hideTitles', prefs.hideTitles);
   for (const node of document.querySelectorAll('[data-text]')) {
     node.textContent = t(node.dataset.text);
   }
   $('search').placeholder = t('search');
   if (!settings) return;
   const form = $('preferences');
+  const custom = $('ghosttyOption');
+  custom.hidden = custom.disabled = name === null;
+  custom.textContent = name || t('ghostty');
   for (const input of form.elements) {
     if (!input.name || (['creator', 'stOrigin'].includes(input.name) && input === document.activeElement)) continue;
-    if (input.type !== 'checkbox') input.value = prefs[input.name];
+    if (input.type !== 'checkbox') input.value = input.name === 'theme' ? mode : prefs[input.name];
     else if (input.name === 'sites') input.checked = prefs.sites[input.value] !== false;
     else input.checked = prefs[input.name];
   }
@@ -106,6 +114,36 @@ function initSettings() {
     event.preventDefault();
     document.activeElement.blur();
   };
+  const picker = $('ghosttyFile');
+  const importButton = $('ghosttyImport');
+  const themeSelect = $('preferences').elements.theme;
+  const themeStatus = $('ghosttyStatus');
+  importButton.onclick = () => picker.click();
+  picker.onchange = async () => {
+    const file = picker.files[0];
+    picker.value = '';
+    if (!file) return;
+    importButton.disabled = themeSelect.disabled = true;
+    themeStatus.textContent = '';
+    try {
+      if (file.size > 128 * 1024) {
+        themeStatus.textContent = t('ghosttySize');
+        return;
+      }
+      let colors;
+      try {
+        colors = parseGhosttyTheme(await file.text());
+      } catch {
+        themeStatus.textContent = t('ghosttyInvalid');
+        return;
+      }
+      await chrome.storage.local.set({theme: 'ghostty', ghosttyTheme: {name: file.name.slice(0, 120), colors}});
+    } catch {
+      themeStatus.textContent = t('storageError');
+    } finally {
+      importButton.disabled = themeSelect.disabled = false;
+    }
+  };
   const destination = $('preferences').elements.stOrigin;
   destination.onchange = async () => {
     const raw = destination.value.trim();
@@ -128,6 +166,7 @@ function initSettings() {
   $('preferences').oninput = async ({target}) => {
     if (target === destination) { destination.setCustomValidity(''); return; }
     const {name, type, value, checked} = target;
+    if (!name) return;
     const next = name === 'sites' ? Object.fromEntries(Array.from($('sites').elements, site => [site.value, site.checked]))
       : type === 'checkbox' ? checked : value;
     try {

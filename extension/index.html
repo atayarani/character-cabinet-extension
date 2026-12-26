@@ -89,9 +89,13 @@
                 <option value="system" data-text="system"></option>
                 <option value="light" data-text="light"></option>
                 <option value="dark" data-text="dark"></option>
+                <option id="ghosttyOption" value="ghostty" hidden disabled></option>
               </select>
             </label>
           </div>
+          <input id="ghosttyFile" type="file" hidden>
+          <button id="ghosttyImport" type="button" data-text="ghosttyImport"></button>
+          <p id="ghosttyStatus" class="hint" role="status"></p>
           <label><input type="checkbox" name="hideTitles"><span data-text="hideTitles"></span></label>
           <label><span data-text="creatorOverride"></span>
             <input type="text" name="creator" aria-describedby="creatorHelp">

@@ -49,6 +49,7 @@ The companion creates the token on first start. Its default path is `~/.config/c
 - Select a cover to open a read-only preview of the card and its linked lorebook. The preview displays card text as plain text.
 - **Download PNG** exports the working card. **Creator name for PNG exports** changes the creator in downloads and SillyTavern drops without editing the library. Leave it blank to keep the original creator.
 - **Settings → Display and export** offers English, Japanese, Russian, Simplified Chinese and Traditional Chinese. You can select a light, dark or system theme and hide card titles.
+- **Import Ghostty theme** applies a local theme file, including a file with no extension. On macOS, Ghostty includes themes in `/Applications/Ghostty.app/Contents/Resources/ghostty/themes`. The extension saves the palette locally. Without a valid palette, Light, Dark and System still work.
 
 ### Send a card to SillyTavern
 

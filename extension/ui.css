@@ -16,6 +16,18 @@
 }
 :root[data-theme="light"] { color-scheme: light }
 :root[data-theme="dark"] { color-scheme: dark }
+:root[data-ghostty] {
+  --paper: var(--ghostty-background);
+  --ink: var(--ghostty-foreground);
+  --panel: color-mix(in srgb, var(--paper) 95%, var(--ink));
+  --muted: color-mix(in srgb, var(--ink) 83%, var(--paper));
+  --line: color-mix(in srgb, var(--paper) 85%, var(--ink));
+  --edge: color-mix(in srgb, var(--paper) 65%, var(--ink));
+  --accent: var(--ghostty-accent);
+  --button-ink: var(--ghostty-accent-text);
+  --wash: color-mix(in srgb, var(--panel) 90%, var(--accent));
+}
+:root[data-ghostty] ::selection { color: var(--ghostty-selection-fg); background: var(--ghostty-selection-bg) }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
 body, h1, h2, h3, p, ol, pre { margin: 0 }
@@ -35,9 +47,9 @@ input:not([type="checkbox"]), select { width: 100% }
 button, select, input[type="checkbox"], summary { cursor: pointer }
 button, .primary { color: var(--accent); font-weight: 650 }
 a { color: var(--accent); text-decoration: none }
-.primary { display: inline-block; color: var(--panel); background: var(--accent); border-color: transparent }
+.primary { display: inline-block; color: var(--button-ink, var(--panel)); background: var(--accent); border-color: transparent }
 button:enabled:hover, nav a:hover, nav a[aria-current] { color: var(--accent); background: var(--wash); border-color: var(--accent) }
-.primary:hover, button.primary:enabled:hover { background: var(--accent); color: var(--panel); filter: brightness(1.12) }
+.primary:hover, button.primary:enabled:hover { background: var(--accent); color: var(--button-ink, var(--panel)); filter: brightness(1.12) }
 :disabled, label:has(:disabled) { opacity: .65; cursor: not-allowed }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 3px }
 .sr, .hideTitles #cards a span, .popup .toolbar h1 {
@@ -105,7 +117,7 @@ summary { font-weight: 600 }
 #settings { max-width: 45rem; margin-inline: auto }
 .panel { padding: clamp(1.1rem, 4vw, 2rem); margin-top: 1.25rem }
 .panel h2 { margin-bottom: 1rem; color: var(--accent) }
-.panel p + p, .panel > label, #pair, #forget { margin-top: 1rem }
+.panel p + p, .panel > label, #pair, #forget, #ghosttyImport { margin-top: 1rem }
 code { display: block; padding: .75rem; margin-top: .55rem; user-select: all; background: var(--paper); border-radius: .6rem; font-size: .9rem }
 #pairStatus:not(:empty) { margin-top: 1rem; font-weight: 600 }
 #pair, .choices, fieldset { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)) }

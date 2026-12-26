@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { client } from './extension/client.js';
 import { route, saveCard } from './extension/sites.js';
 import { text } from './extension/strings.js';
+import { appearance, parseGhosttyTheme } from './extension/theme.js';
 
 const dir = new URL('./extension/', import.meta.url);
 const read = file => readFileSync(new URL(file, dir), 'utf8');
@@ -28,6 +29,26 @@ for (const [size, path] of Object.entries(manifest.icons)) {
 for (const [, key] of read('index.html').matchAll(/data-text="(\w+)"/g)) {
   for (const lang of ['en', 'ja', 'ru', 'zh-CN', 'zh-TW']) assert.ok(text(key, lang));
 }
+
+const colors = parseGhosttyTheme(`# Ghostty theme
+background = #1a1b26
+foreground = C0CAF5
+cursor-color = #1a1b26
+palette = 0x04=#7aa2f7
+selection-background = #33467c
+selection-foreground = cell-foreground`);
+assert.deepEqual(colors, {
+  background: '#1a1b26', foreground: '#c0caf5', accent: '#7aa2f7', 'accent-text': '#000000',
+  'selection-bg': '#33467c', 'selection-fg': '#c0caf5'
+});
+const savedTheme = JSON.parse(JSON.stringify({name: 'Theme Without Extension', colors}));
+assert.deepEqual(appearance('ghostty', savedTheme), {name: savedTheme.name, mode: 'ghostty', colors, scheme: 'dark'});
+assert.equal(appearance('ghostty', {name: 'Light', colors: parseGhosttyTheme('background = #ffffff\nforeground = #222222')}).scheme, 'light');
+assert.deepEqual(['light', 'dark', 'system'].map(mode => appearance(mode, null).mode), ['light', 'dark', 'system']);
+assert.equal(appearance('light', savedTheme).scheme, null);
+assert.equal(appearance('ghostty', null).mode, 'system');
+assert.equal(appearance('ghostty', {...savedTheme, colors: {...colors, background: 'url(file:///tmp/theme)'}}).mode, 'system');
+assert.throws(() => parseGhosttyTheme('background = #000000\nforeground = invalid'), /Invalid Ghostty theme colors/);
 
 const id = 'a'.repeat(32);
 const token = 't'.repeat(43);
