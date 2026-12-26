@@ -82,7 +82,10 @@ async function chub(key) {
     if (!node.max_res_url) throw error;
     return download(trustedImage(node.max_res_url, host), 256);
   });
-  return { png, gallery };
+  const definition = node.definition;
+  const site_data = definition && typeof definition === 'object' && !Array.isArray(definition)
+    ? { definition, topics: node.topics } : undefined;
+  return { png, gallery, site_data };
 }
 
 async function tavern(key, links) {
@@ -146,12 +149,13 @@ async function fetchCard({ site, key }, details, tab) {
 }
 
 export async function saveCard(api, page, details, tab) {
-  await api.check();
+  const health = await api.check();
   const { site, key, url } = page;
   const { png, site_data, cover, gallery = [] } = await fetchCard(page, details, tab);
   const source = { site, url };
   if (site === 'botbooru') source.remote_id = key;
-  const payload = { source, site_data };
+  const chub = site === 'chub' || site === 'characterhub';
+  const payload = { source, site_data: chub && health.chub_site_data !== 1 ? undefined : site_data };
   if (png) {
     if (!await isPNG(png)) throw new Error('The site did not return a PNG.');
     payload.asset = await api.upload(png, true);

@@ -40,7 +40,7 @@ export function forget() {
 }
 
 export async function pair(port, token) {
-  const libraryId = await client({ port, token }).check();
+  const { libraryId } = await client({ port, token }).check();
   await update({ port, token, libraryId });
 }
 
@@ -108,7 +108,7 @@ export function client({ port, token, libraryId }) {
         value.ardia_png_export !== 1 || value.site_gallery !== 1) {
       throw new Error('Update the Character Cabinet companion.');
     }
-    return id;
+    return { ...value, libraryId: id };
   }
 
   return {
