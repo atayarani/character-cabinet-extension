@@ -45,6 +45,10 @@ const savedTheme = JSON.parse(JSON.stringify({name: 'Theme Without Extension', c
 assert.deepEqual(appearance('ghostty', savedTheme), {name: savedTheme.name, mode: 'ghostty', colors, scheme: 'dark'});
 assert.equal(appearance('ghostty', {name: 'Light', colors: parseGhosttyTheme('background = #ffffff\nforeground = #222222')}).scheme, 'light');
 assert.deepEqual(['light', 'dark', 'system'].map(mode => appearance(mode, null).mode), ['light', 'dark', 'system']);
+const dim = parseGhosttyTheme('background=111111\nforeground=222222');
+assert.equal(dim.foreground, '#ffffff');
+const oldTheme = {name: 'Old theme', colors: {...dim, foreground: '#222222'}};
+assert.equal(appearance('ghostty', oldTheme).colors.foreground, '#ffffff');
 assert.equal(appearance('light', savedTheme).scheme, null);
 assert.equal(appearance('ghostty', null).mode, 'system');
 assert.equal(appearance('ghostty', {...savedTheme, colors: {...colors, background: 'url(file:///tmp/theme)'}}).mode, 'system');
