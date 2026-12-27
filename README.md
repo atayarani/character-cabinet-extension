@@ -84,7 +84,7 @@ By default, a new card opens in a preview tab. Clear **Open a preview after impo
 | Character site | Import source | Additional images |
 | --- | --- | --- |
 | AICharacterCards | SillyTavern PNG or legacy card link | Site artwork and description images |
-| BotBooru | Published character PNG or APNG | Alternate images and supported embedded images |
+| BotBooru | Published character PNG or APNG | Alternate images, embedded images and direct image links in creator notes and character text |
 | Character Tavern | Card PNG and available API fields, or API data alone | None |
 | Chub and CharacterHub | Character PNG and available API fields | Chub gallery |
 | JannyAI | Character API and cover | None |

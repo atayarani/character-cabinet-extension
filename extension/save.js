@@ -35,10 +35,11 @@
       }
     }
     if (site === 'botbooru') {
-      const images = urls('#post-creator-notes-readonly .card-md img[src], #post-text-sections .card-md img[src]');
-      for (const raw of images) {
+      const images = urls(':is(#post-creator-notes-readonly, #post-text-sections) .card-md :is(img[src], a[href])');
+      for (const raw of new Set(images)) {
         if (embedded.length >= 240) break;
-        if (raw.length < 4096 && raw.startsWith('https://') && URL.canParse(raw)) embedded.push(raw);
+        const url = raw.length < 4096 && URL.parse(raw);
+        if (url?.protocol === 'https:' && /\.(png|jpe?g|gif|webp)$/i.test(url.pathname)) embedded.push(raw);
       }
     }
     return { gallery, embedded, links };

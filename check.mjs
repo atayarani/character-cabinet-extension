@@ -1,5 +1,6 @@
 // Run with Node 26+. Every request below uses an in-memory fixture.
 import assert from 'node:assert/strict';
+import { runInNewContext } from 'node:vm';
 import { readFileSync, readdirSync } from 'node:fs';
 import { client } from './extension/client.js';
 import { route, saveCard, saveDocument } from './extension/sites.js';
@@ -184,6 +185,41 @@ assert.equal(payload.asset, hash);
 assert.ok(calls.includes('https://i.imgur.com/valid.png'));
 assert.ok(!calls.some(url => url.includes('evil.invalid') || url.includes('localhost') || url.includes('/other/card.png')));
 const page = route('https://botbooru.com/character/7');
+// BotBooru's "original pic" can be a text link, even on a page without a mini-gallery.
+const original = 'https://files.catbox.moe/original.png';
+let click, readTab, details;
+const element = {
+  style: {}, remove() {}, append() {}, attachShadow() { return this; },
+  addEventListener(event, fn) { if (event === 'click') click = fn; }
+};
+runInNewContext(read('save.js'), {
+  URL, crypto, AbortController, location: new URL(page.url), setInterval() {},
+  document: {
+    createElement: () => element, documentElement: element,
+    querySelectorAll(selector) {
+      if (!selector.includes('#post-creator-notes-readonly') || !selector.includes('a[href]')) return [];
+      return [{href: 'https://strawpoll.com/example'}, {href: original}, {href: original}, {href: 'https://evil.invalid/link.png'}];
+    }
+  },
+  chrome: {
+    storage: {onChanged: {addListener() {}}},
+    runtime: {
+      id: 'test', onMessage: {addListener(fn) { readTab = fn; }},
+      async sendMessage(message) {
+        if (message.op === 'options') return {...page, lang: 'en'};
+        details = await new Promise(resolve => readTab({...message, page, kind: 'details'}, {id: 'test'}, r => resolve(r.data)));
+        return {duplicate: false};
+      }
+    }
+  }
+});
+await new Promise(resolve => setImmediate(resolve));
+await click({isTrusted: true});
+assert.deepEqual([...details.embedded], [original, 'https://evil.invalid/link.png']);
+await saveCard(api, page, details, tab);
+assert.deepEqual(payload.gallery_assets, [hash]);
+assert.equal(calls.filter(url => url === original).length, 1);
+assert.ok(!calls.some(url => /strawpoll|evil\.invalid/.test(url)));
 await assert.rejects(saveCard(api, page, {}, async () => new Blob(['HTML'])), /PNG/);
 await assert.rejects(saveCard(api, page, { gallery: Array.from({ length: 241 }, (_, i) => i) }, tab), /240/);
 for (const [site, kind, path] of [
