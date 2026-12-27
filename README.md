@@ -47,6 +47,9 @@ The companion creates the token on first start. Its default path is `~/.config/c
 
 - **Search titles** matches all words you enter. The popup shows up to nine cards per page. The full library shows up to 24.
 - Open **Tag filters** to find tags by partial name. Each suggestion counts cards with that tag across the current results. A card must match every included tag and none of the excluded tags. **Clear tags** leaves the title search unchanged. If the companion does not supply tags, title search still works.
+- Select **Explore tags** to see all tags with their card counts for the whole library. Sort by **Most popular** or **A–Z**. Tags on only one card stay hidden until you search for them. Selecting a tag clears the title search and other filters, then shows the cards with that tag. The popup has the same explorer in a compact layout.
+- Select a tag in a card preview to open the library with that tag. **← Back** or the browser's Back button returns to the card, and then to the library with its previous search, filters and page. Reloading the library page also keeps them. Closing the popup clears them.
+- **Often together** appears while a tag filter is active. It shows tags that are more common in the matching cards than in the whole library. Selecting one adds it to the current filters. A very broad filter can have no such tags.
 - Select a cover to open a read-only preview of the card and its linked lorebook. The preview displays card text as plain text.
 - **Download PNG** exports the working card. **Creator name for PNG exports** changes the creator in downloads and SillyTavern drops without editing the library. Leave it blank to keep the original creator.
 - **Settings → Display and export** offers English, Japanese, Russian, Simplified Chinese and Traditional Chinese. You can select a light, dark or system theme and hide card titles.

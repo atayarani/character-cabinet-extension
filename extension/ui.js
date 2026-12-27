@@ -23,7 +23,16 @@ let prefs = {...defaults};
 let api, cards, pairing;
 let page = 0;
 let request = 0;
-const tagSearch = presets || view || settings ? null : mountTagSearch($('tag-filters'), $('search'), resetPage, t);
+// Each history entry keeps its own search, tag filters and page.
+const tagSearch = presets || view || settings ? null : mountTagSearch($('tag-filters'), $('search'), resetPage, t, {
+  open(tag) {
+    history.pushState({nested: true}, '');
+    tagSearch.select(tag);
+    resetPage();
+  },
+  back: () => history.back(),
+  canGoBack: () => (history.state?.nested || query.has('tag')) && navigation.canGoBack
+}, {dialog: 'tag-explorer'});
 
 function add(parent, tag, value = '', className = '') {
   const node = document.createElement(tag);
@@ -259,6 +268,7 @@ function renderPage() {
   $('next').disabled = page + 1 >= pages;
   $('page').textContent = `${page + 1} / ${pages}`;
   $('page').parentElement.hidden = pages < 2;
+  if (tagSearch) history.replaceState({...tagSearch.state, page, nested: history.state?.nested}, '');
   notice(matches.length ? '' : cards.length ? (tagSearch?.active ? 'noTagResults' : 'noMatch') : presets ? 'emptyPresets' : 'empty');
 }
 
@@ -287,9 +297,11 @@ async function download(card, button = $('download')) {
   }
 }
 
-function chips(parent, values) {
+function chips(parent, values, linked = false) {
   for (const item of [values].flat()) {
-    if (typeof item === 'string' && item.trim()) add(parent, 'span', item);
+    if (typeof item !== 'string' || !item.trim()) continue;
+    const chip = add(parent, linked ? 'a' : 'span', item);
+    if (linked) chip.href = '?tag=' + encodeURIComponent(item);
   }
 }
 
@@ -334,7 +346,7 @@ function renderCard(card) {
   document.title = `${title} · Character Cabinet`;
   $('title').textContent = title;
   $('tags').replaceChildren();
-  chips($('tags'), tags);
+  chips($('tags'), tags, Array.isArray(tags));
   cover($('portrait'), card);
   $('download').onclick = () => download(card);
   const body = $('fields');
@@ -403,6 +415,18 @@ if (settings) initSettings();
 function resetPage() {
   page = 0;
   renderPage();
+}
+function restore(state) {
+  page = state?.page ?? 0;
+  if (state?.filters) tagSearch.restore(state);
+  else tagSearch.select(query.get('tag') ?? '');
+}
+if (tagSearch) {
+  restore(history.state);
+  addEventListener('popstate', event => {
+    restore(event.state);
+    renderPage();
+  });
 }
 $('search').oninput = resetPage;
 $('prev').onclick = () => turn(-1);

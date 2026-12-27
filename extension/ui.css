@@ -77,8 +77,10 @@ main { padding-block: 2.4rem 4rem }
 .toolbar { gap: .75rem; margin-bottom: 1.6rem }
 #count { font: 500 1.2rem system-ui, sans-serif; color: var(--muted); letter-spacing: normal; vertical-align: middle }
 .search { width: min(36%, 22rem); margin-left: auto }
-.tag-filters:not([hidden]) { margin: -.35rem 0 .75rem }
-.tag-filters summary { width: fit-content }
+.tag-filters { display: flex; flex-wrap: wrap; align-items: start; gap: .3rem .6rem; margin: -.35rem 0 .75rem }
+.tag-filters details { flex: 1 1 10rem; min-width: 0; margin: 0; align-self: center }
+.tag-filters > div { flex-basis: 100%; min-width: 0 }
+.tag-filters summary { width: fit-content; margin: 0 }
 .tag-controls, .tag-active { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .35rem }
 .tag-controls input { flex: 1 1 8rem; width: auto }
 .tag-choices { list-style: none; padding: 0; margin: .35rem 0 0; display: flex; flex-wrap: wrap; gap: .35rem; max-height: 7rem; overflow: auto }
@@ -86,6 +88,19 @@ main { padding-block: 2.4rem 4rem }
 .tag-choices button, .tag-active button { max-width: 100%; overflow-wrap: anywhere }
 .tag-message { margin: .25rem 0 0; font-size: .9em }
 .tag-message:empty { display: none }
+.tag-related { display: flex; align-items: center; gap: .5rem; color: var(--muted); font-size: .9em }
+.tag-related > span { flex: none }
+.tag-related ul { list-style: none; margin: 0; padding: 6px; display: flex; gap: .35rem; overflow-x: auto }
+.tag-related button { white-space: nowrap }
+.tag-filters li + li, .tag-explorer li + li { margin-top: 0 }
+.tag-explorer { color: inherit; background: var(--paper); border: 1px solid var(--edge); border-radius: 1rem; padding: 1.1rem }
+.tag-explorer::backdrop { background: #101817b0 }
+.tag-explorer[open] { display: flex; flex-direction: column; gap: .5rem; width: min(58rem, calc(100vw - 2rem)); height: calc(100dvh - 2rem); max-width: none; max-height: none }
+.tag-explorer-bar { display: flex; align-items: center; justify-content: space-between; gap: .75rem }
+.tag-explorer .tag-controls select { width: auto }
+.tag-explorer-list { flex: 1; min-height: 0; overflow: auto; list-style: none; margin: 0; padding: 6px; display: flex; flex-wrap: wrap; align-content: start; gap: .35rem }
+.tag-explorer-list li { max-width: 100% }
+.tag-explorer-list button { max-width: 100%; overflow-wrap: anywhere }
 #cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.6rem 1.2rem }
 #cards.presets { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .8rem }
 .presets button { text-align: left; padding: 1rem; overflow-wrap: anywhere }
@@ -118,7 +133,8 @@ aside { text-align: center }
 .hint, .privacy p { font-size: .91rem; color: var(--muted) }
 .hint:not(:empty) { margin-top: .45rem }
 .chips:not(:empty) { flex-wrap: wrap; gap: .45rem; margin-block: 1rem }
-.chips span { background: var(--wash); color: var(--accent); border-radius: 2rem; font-size: .9rem; padding: .18rem .75rem }
+.chips a:hover { text-decoration: underline }
+.chips :is(span, a) { background: var(--wash); color: var(--accent); border-radius: 2rem; font-size: .9rem; padding: .18rem .75rem }
 #fields section { padding-block: 1.25rem; border-bottom: 1px solid var(--line) }
 #fields h2, summary { color: var(--accent); margin-bottom: .45rem }
 #fields p, li, pre { white-space: pre-wrap }
@@ -169,6 +185,9 @@ legend { padding-inline: .45rem; color: var(--muted) }
 .popup nav a { padding: 6px }
 .popup main { padding-block: 10px }
 .popup .toolbar { margin-bottom: 10px }
+.popup:has(.tag-explorer[open]) body { min-height: 540px }
+.popup .tag-explorer[open] { width: 360px; height: calc(100dvh - 16px); padding: 10px; border-radius: 9px }
+.popup :is(.tag-filters, .tag-explorer) :is(button, input, select) { padding: .3em .6em }
 .popup #cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px }
 .popup #cards a { border-radius: 9px }
 .popup .portrait { aspect-ratio: 1.06 }

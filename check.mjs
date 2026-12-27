@@ -30,7 +30,10 @@ for (const [size, path] of Object.entries(manifest.icons)) {
 }
 const pageLabels = Array.from(read('index.html').matchAll(/data-text="(\w+)"/g), ([, key]) => key);
 const tagLabels = ['tagFilters', 'searchTags', 'tagAction', 'includeTag', 'excludeTag', 'tagSuggestions',
-  'noTagsMatch', 'moreTags', 'removeTag', 'clearTags', 'noTagResults'];
+  'noTagsMatch', 'moreTags', 'removeTag', 'clearTags', 'noTagResults', 'back', 'close', 'exploreTags',
+  'sortTags', 'popularTags', 'nameTags', 'oftenTogether', 'singleTags'];
+for (const lang of ['en', 'ja', 'ru', 'zh-CN', 'zh-TW']) assert.ok(text('singleTags', lang).includes('{count}'));
+for (const [, key] of read('tagsearch.js').matchAll(/\btext\('(\w+)'\)/g)) assert.ok(tagLabels.includes(key), key);
 for (const key of [...pageLabels, ...tagLabels]) {
   for (const lang of ['en', 'ja', 'ru', 'zh-CN', 'zh-TW']) assert.notEqual(text(key, lang), key);
 }
@@ -151,6 +154,8 @@ const tagIndex = buildTagIndex(summaries);
 const noFilters = new Map();
 assert.deepEqual(tagIndex.suggest(tagIndex.match('', noFilters), 'fantasy', noFilters),
   [{key: 'dark fantasy', label: 'Ｄark Fantasy', count: 1}]);
+assert.deepEqual(tagIndex.list('', 'count'), {tags: [], hidden: 1});
+assert.equal(tagIndex.list('dark', 'name').tags[0].count, 1);
 assert.equal((await api.card('demo')).document.data.character_book.name, 'pinned');
 server = 'e'.repeat(32);
 await assert.rejects(api.list(), /paired library/);
