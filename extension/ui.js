@@ -1,7 +1,7 @@
 import {connect, pair, forget, info} from './client.js';
 import {text} from './strings.js';
 import {appearance, parseGhosttyTheme} from './theme.js';
-import {mountTagSearch} from './tagsearch.js';
+import {buildTagIndex, mountSimilarCards, mountTagSearch} from './tagsearch.js';
 
 const defaults = {
   enabled: false, offline: false, sites: {}, preview: true, creator: '',
@@ -33,6 +33,13 @@ const tagSearch = presets || view || settings ? null : mountTagSearch($('tag-fil
   back: () => history.back(),
   canGoBack: () => (history.state?.nested || query.has('tag')) && navigation.canGoBack
 }, {dialog: 'tag-explorer'});
+
+const similar = view && !settings ? mountSimilarCards($('similar'), t, (parent, card) => {
+  const link = add(parent, 'a', '', 'similar-card');
+  link.href = `?view=${encodeURIComponent(card.id)}`;
+  cover(link, card);
+  return link;
+}) : null;
 
 function add(parent, tag, value = '', className = '') {
   const node = document.createElement(tag);
@@ -370,9 +377,16 @@ function renderCard(card) {
   $('view').hidden = false;
 }
 
+// The preview is already on screen. It stays usable if the summaries cannot load.
+async function loadSimilar(client, current) {
+  const summaries = await client.list().catch(() => []);
+  if (current === request) similar.show(buildTagIndex(summaries).similar(view));
+}
+
 async function refresh() {
   const current = ++request;
   cards = null;
+  similar?.show([]);
   tagSearch?.setLoading(true);
   $('dragStatus').textContent = '';
   $('portrait').replaceChildren();
@@ -389,8 +403,10 @@ async function refresh() {
     if (current !== request) return;
     api = client;
     notice('');
-    if (view) renderCard(result);
-    else {
+    if (view) {
+      renderCard(result);
+      loadSimilar(client, current);
+    } else {
       cards = result;
       tagSearch?.setCards(cards);
       renderPage();

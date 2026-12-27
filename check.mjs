@@ -31,7 +31,7 @@ for (const [size, path] of Object.entries(manifest.icons)) {
 const pageLabels = Array.from(read('index.html').matchAll(/data-text="(\w+)"/g), ([, key]) => key);
 const tagLabels = ['tagFilters', 'searchTags', 'tagAction', 'includeTag', 'excludeTag', 'tagSuggestions',
   'noTagsMatch', 'moreTags', 'removeTag', 'clearTags', 'noTagResults', 'back', 'close', 'exploreTags',
-  'sortTags', 'popularTags', 'nameTags', 'oftenTogether', 'singleTags'];
+  'sortTags', 'popularTags', 'nameTags', 'oftenTogether', 'singleTags', 'similarCards', 'showMore', 'sharedTags', 'untitled'];
 for (const lang of ['en', 'ja', 'ru', 'zh-CN', 'zh-TW']) assert.ok(text('singleTags', lang).includes('{count}'));
 for (const [, key] of read('tagsearch.js').matchAll(/\btext\('(\w+)'\)/g)) assert.ok(tagLabels.includes(key), key);
 for (const key of [...pageLabels, ...tagLabels]) {
