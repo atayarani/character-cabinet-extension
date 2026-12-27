@@ -77,6 +77,15 @@ main { padding-block: 2.4rem 4rem }
 .toolbar { gap: .75rem; margin-bottom: 1.6rem }
 #count { font: 500 1.2rem system-ui, sans-serif; color: var(--muted); letter-spacing: normal; vertical-align: middle }
 .search { width: min(36%, 22rem); margin-left: auto }
+.tag-filters:not([hidden]) { margin: -.35rem 0 .75rem }
+.tag-filters summary { width: fit-content }
+.tag-controls, .tag-active { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .35rem }
+.tag-controls input { flex: 1 1 8rem; width: auto }
+.tag-choices { list-style: none; padding: 0; margin: .35rem 0 0; display: flex; flex-wrap: wrap; gap: .35rem; max-height: 7rem; overflow: auto }
+.tag-choices li { min-width: 0; max-width: 100% }
+.tag-choices button, .tag-active button { max-width: 100%; overflow-wrap: anywhere }
+.tag-message { margin: .25rem 0 0; font-size: .9em }
+.tag-message:empty { display: none }
 #cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.6rem 1.2rem }
 #cards.presets { grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .8rem }
 .presets button { text-align: left; padding: 1rem; overflow-wrap: anywhere }

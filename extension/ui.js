@@ -1,6 +1,7 @@
 import {connect, pair, forget, info} from './client.js';
 import {text} from './strings.js';
 import {appearance, parseGhosttyTheme} from './theme.js';
+import {mountTagSearch} from './tagsearch.js';
 
 const defaults = {
   enabled: false, offline: false, sites: {}, preview: true, creator: '',
@@ -22,6 +23,7 @@ let prefs = {...defaults};
 let api, cards, pairing;
 let page = 0;
 let request = 0;
+const tagSearch = presets || view || settings ? null : mountTagSearch($('tag-filters'), $('search'), resetPage, t);
 
 function add(parent, tag, value = '', className = '') {
   const node = document.createElement(tag);
@@ -49,6 +51,7 @@ function applyPreferences() {
     node.textContent = t(node.dataset.text);
   }
   $('search').placeholder = t('search');
+  tagSearch?.relabel();
   if (!settings) return;
   const form = $('preferences');
   const custom = $('ghosttyOption');
@@ -221,7 +224,7 @@ async function cover(node, card) {
 function renderPage() {
   if (!cards) return;
   const words = $('search').value.normalize('NFKC').toLowerCase().trim().split(/\s+/);
-  const matches = cards.filter(card => {
+  const matches = tagSearch?.match() ?? cards.filter(card => {
     const title = (card.title || '').normalize('NFKC').toLowerCase();
     return words.every(word => title.includes(word));
   });
@@ -256,7 +259,7 @@ function renderPage() {
   $('next').disabled = page + 1 >= pages;
   $('page').textContent = `${page + 1} / ${pages}`;
   $('page').parentElement.hidden = pages < 2;
-  notice(matches.length ? '' : cards.length ? 'noMatch' : presets ? 'emptyPresets' : 'empty');
+  notice(matches.length ? '' : cards.length ? (tagSearch?.active ? 'noTagResults' : 'noMatch') : presets ? 'emptyPresets' : 'empty');
 }
 
 function turn(delta) {
@@ -358,6 +361,7 @@ function renderCard(card) {
 async function refresh() {
   const current = ++request;
   cards = null;
+  tagSearch?.setLoading(true);
   $('dragStatus').textContent = '';
   $('portrait').replaceChildren();
   $('cards').replaceChildren();
@@ -376,6 +380,7 @@ async function refresh() {
     if (view) renderCard(result);
     else {
       cards = result;
+      tagSearch?.setCards(cards);
       renderPage();
     }
   } catch {
@@ -395,7 +400,11 @@ if (popup) {
   $(settings ? 'settingsLink' : presets ? 'presetsLink' : 'home').setAttribute('aria-current', settings || !view ? 'page' : 'location');
 }
 if (settings) initSettings();
-$('search').oninput = () => { page = 0; renderPage(); };
+function resetPage() {
+  page = 0;
+  renderPage();
+}
+$('search').oninput = resetPage;
 $('prev').onclick = () => turn(-1);
 $('next').onclick = () => turn(1);
 $('refresh').onclick = refresh;

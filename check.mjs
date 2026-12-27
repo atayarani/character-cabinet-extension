@@ -6,6 +6,7 @@ import { client } from './extension/client.js';
 import { route, saveCard, saveDocument } from './extension/sites.js';
 import { text } from './extension/strings.js';
 import { appearance, parseGhosttyTheme } from './extension/theme.js';
+import { buildTagIndex } from './extension/tagsearch.js';
 
 const dir = new URL('./extension/', import.meta.url);
 const read = file => readFileSync(new URL(file, dir), 'utf8');
@@ -27,8 +28,11 @@ for (const [size, path] of Object.entries(manifest.icons)) {
   assert.equal(png.readUInt32BE(16), Number(size));
   assert.equal(png.readUInt32BE(20), Number(size));
 }
-for (const [, key] of read('index.html').matchAll(/data-text="(\w+)"/g)) {
-  for (const lang of ['en', 'ja', 'ru', 'zh-CN', 'zh-TW']) assert.ok(text(key, lang));
+const pageLabels = Array.from(read('index.html').matchAll(/data-text="(\w+)"/g), ([, key]) => key);
+const tagLabels = ['tagFilters', 'searchTags', 'tagAction', 'includeTag', 'excludeTag', 'tagSuggestions',
+  'noTagsMatch', 'moreTags', 'removeTag', 'clearTags', 'noTagResults'];
+for (const key of [...pageLabels, ...tagLabels]) {
+  for (const lang of ['en', 'ja', 'ru', 'zh-CN', 'zh-TW']) assert.notEqual(text(key, lang), key);
 }
 
 const colors = parseGhosttyTheme(`# Ghostty theme
@@ -90,7 +94,7 @@ globalThis.fetch = async (href, init) => {
     if (url.pathname !== '/v1/health') assert.equal(pin, id);
     if (url.pathname === '/v1/health') return reply({ ardia_library: 1, ardia_site_processing: 1, ardia_png_export: 1, site_gallery: 1, site_documents: documentCapability, chub_site_data: chubCapability });
     if (url.pathname === '/v1/cards') return reply(url.searchParams.get('offset') === '0'
-      ? Array.from({ length: 200 }, (_, i) => ({ id: `c${i}` })) : [{ id: 'last' }]);
+      ? Array.from({ length: 200 }, (_, i) => ({ id: `c${i}` })) : [{ id: 'last', tags: ['Ｄark Fantasy', 'dark fantasy'] }]);
     if (url.pathname === '/v1/cards/demo') return reply({ document: { data: {} }, lorebook: { id: 'sample', revision: 3 } });
     if (url.pathname === '/v1/lorebooks/sample' && url.search === '?revision=3') return reply({ document: { name: 'pinned' } });
     if (url.pathname === '/v1/presets') return reply([{ id: hash, title: 'Example', source: {site: 'chub'} }]);
@@ -141,7 +145,12 @@ assert.equal(calls.length, 0);
 await assert.rejects(client({ ...options, port: 8766 }).check(), /Unexpected service/);
 assert.equal(calls.length, 1);
 assert.equal((await client({ port: 8765, token }).check()).libraryId, id);
-assert.equal((await api.list()).length, 201);
+const summaries = await api.list();
+assert.equal(summaries.length, 201);
+const tagIndex = buildTagIndex(summaries);
+const noFilters = new Map();
+assert.deepEqual(tagIndex.suggest(tagIndex.match('', noFilters), 'fantasy', noFilters),
+  [{key: 'dark fantasy', label: 'Ｄark Fantasy', count: 1}]);
 assert.equal((await api.card('demo')).document.data.character_book.name, 'pinned');
 server = 'e'.repeat(32);
 await assert.rejects(api.list(), /paired library/);

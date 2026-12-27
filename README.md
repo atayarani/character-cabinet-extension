@@ -46,6 +46,7 @@ The companion creates the token on first start. Its default path is `~/.config/c
 ## Browse and export
 
 - **Search titles** matches all words you enter. The popup shows up to nine cards per page. The full library shows up to 24.
+- Open **Tag filters** to find tags by partial name. Each suggestion counts cards with that tag across the current results. A card must match every included tag and none of the excluded tags. **Clear tags** leaves the title search unchanged. If the companion does not supply tags, title search still works.
 - Select a cover to open a read-only preview of the card and its linked lorebook. The preview displays card text as plain text.
 - **Download PNG** exports the working card. **Creator name for PNG exports** changes the creator in downloads and SillyTavern drops without editing the library. Leave it blank to keep the original creator.
 - **Settings → Display and export** offers English, Japanese, Russian, Simplified Chinese and Traditional Chinese. You can select a light, dark or system theme and hide card titles.
@@ -108,6 +109,8 @@ Site formats, permissions, quotas and sign-in requirements can change. Only impo
 Keep tokens, libraries, profile directories, card exports and private notes outside the repository. Do not include them in bug reports.
 
 ## Checks
+
+`extension/tagsearch.js` is a copy of `cmd/cabinet-desktop/web/tagsearch.js` in the Character Cabinet repository. Update the desktop source first, then copy it here. The extension still runs from its own checkout without a build step.
 
 Run `node check.mjs` with Node.js 26 or later. The check uses in-memory responses for all seven site names. It does not use a real account or library. It checks package restrictions, routing, request isolation, the pairing handshake, pagination, pinned lorebook reads, standalone lorebook saves and preset downloads. These fixtures do not prove live site compatibility.
 
