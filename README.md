@@ -117,7 +117,7 @@ Keep tokens, libraries, profile directories, card exports and private notes outs
 
 `extension/tagsearch.js` is a copy of `cmd/cabinet-desktop/web/tagsearch.js` in the Character Cabinet repository. Update the desktop source first, then copy it here. The extension still runs from its own checkout without a build step.
 
-Run `node check.mjs` with Node.js 26 or later. The check uses in-memory responses for all seven site names. It does not use a real account or library. It checks package restrictions, routing, request isolation, the pairing handshake, pagination, pinned lorebook reads, standalone lorebook saves and preset downloads. These fixtures do not prove live site compatibility.
+Run `node check.mjs` with Node.js 26 or later. GitHub Actions runs the same check on Ubuntu with Node.js 26. It runs for pull requests, pushes to `main` and manual requests. The check uses in-memory responses for all seven site names. It does not use a real account or library. It checks package restrictions, routing, request isolation, the pairing handshake, pagination, pinned lorebook reads, standalone lorebook saves and preset downloads. These fixtures do not prove live site compatibility.
 
 For a browser check, use a disposable profile and a companion with separate `-data-dir` and `-config-dir` paths. Verify pairing, a known test card, PNG export, offline mode and **Forget pairing** before using a personal library.
 
