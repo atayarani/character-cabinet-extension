@@ -1,0 +1,7 @@
+[tools]
+node = "v26"
+"npm:actions-up" = "2"
+
+[settings]
+minimum_release_age = "7d"
+lockfile = true
