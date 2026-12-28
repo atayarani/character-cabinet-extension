@@ -34,12 +34,16 @@ const tagSearch = presets || view || settings ? null : mountTagSearch($('tag-fil
   canGoBack: () => (history.state?.nested || query.has('tag')) && navigation.canGoBack
 }, {dialog: 'tag-explorer'});
 
-const similar = view && !settings ? mountSimilarCards($('similar'), t, (parent, card) => {
+const similar = view && !settings ? mountSimilarCards($('similar'), t, similarCardTile) : null;
+const concepts = view && !settings && !popup ? mountSimilarCards($('concepts'), t, similarCardTile,
+  {heading: 'similarConcepts'}) : null;
+
+function similarCardTile(parent, card) {
   const link = add(parent, 'a', '', 'similar-card');
   link.href = `?view=${encodeURIComponent(card.id)}`;
   cover(link, card);
   return link;
-}) : null;
+}
 
 function add(parent, tag, value = '', className = '') {
   const node = document.createElement(tag);
@@ -383,10 +387,16 @@ async function loadSimilar(client, current) {
   if (current === request) similar.show(buildTagIndex(summaries).similar(view));
 }
 
+async function loadConcepts(client, current) {
+  const matches = await client.concepts(view).catch(() => []);
+  if (current === request) concepts.show(matches.map(card => ({card})));
+}
+
 async function refresh() {
   const current = ++request;
   cards = null;
   similar?.show([]);
+  concepts?.show([]);
   tagSearch?.setLoading(true);
   $('dragStatus').textContent = '';
   $('portrait').replaceChildren();
@@ -405,7 +415,8 @@ async function refresh() {
     notice('');
     if (view) {
       renderCard(result);
-      loadSimilar(client, current);
+      void loadSimilar(client, current);
+      if (concepts) void loadConcepts(client, current);
     } else {
       cards = result;
       tagSearch?.setCards(cards);

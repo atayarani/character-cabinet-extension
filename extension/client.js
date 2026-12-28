@@ -137,6 +137,15 @@ export function client({ port, token, libraryId }) {
       }
       return record;
     },
+    async concepts(id) {
+      const cards = await request('cards/' + validId(id) + '/concepts');
+      if (!Array.isArray(cards)) throw new Error('Invalid library response.');
+      for (const card of cards) {
+        validId(card?.id);
+        if (typeof card.title !== 'string') throw new Error('Invalid library response.');
+      }
+      return cards;
+    },
     asset: hash => request('assets/' + digest(hash), undefined, 'image/png'),
     preset: hash => request('assets/' + digest(hash), undefined, 'application/json'),
     png: (id, creator) => request('cards/' + validId(id) + '/png', { creator }, 'image/png'),

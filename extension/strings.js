@@ -34,6 +34,7 @@ const labels = {
     '已隱藏 {count} 個僅用於一張角色卡的標籤。可透過搜尋找到它們。'
   ],
   similarCards: ['Similar cards', '似ているカード', 'Похожие карточки', '相似角色卡', '相似角色卡'],
+  similarConcepts: ['Similar concepts', '似ているコンセプト', 'Похожие концепции', '相似概念', '相似概念'],
   showMore: ['Show more', 'もっと見る', 'Показать ещё', '显示更多', '顯示更多'],
   sharedTags: ['Shared tags', '共通のタグ', 'Общие теги', '共同标签', '共同標籤'],
   noTagResults: ['No cards match your search and tag filters.', '検索条件とタグに一致するカードはありません。', 'Нет карточек, подходящих под запрос и фильтры.', '没有符合搜索和标签筛选条件的角色卡。', '沒有符合搜尋與標籤篩選條件的角色卡。'],

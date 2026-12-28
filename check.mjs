@@ -31,7 +31,7 @@ for (const [size, path] of Object.entries(manifest.icons)) {
 const pageLabels = Array.from(read('index.html').matchAll(/data-text="(\w+)"/g), ([, key]) => key);
 const tagLabels = ['tagFilters', 'searchTags', 'tagAction', 'includeTag', 'excludeTag', 'tagSuggestions',
   'noTagsMatch', 'moreTags', 'removeTag', 'clearTags', 'noTagResults', 'back', 'close', 'exploreTags',
-  'sortTags', 'popularTags', 'nameTags', 'oftenTogether', 'singleTags', 'similarCards', 'showMore', 'sharedTags', 'untitled'];
+  'sortTags', 'popularTags', 'nameTags', 'oftenTogether', 'singleTags', 'similarCards', 'similarConcepts', 'showMore', 'sharedTags', 'untitled'];
 for (const lang of ['en', 'ja', 'ru', 'zh-CN', 'zh-TW']) assert.ok(text('singleTags', lang).includes('{count}'));
 for (const [, key] of read('tagsearch.js').matchAll(/\btext\('(\w+)'\)/g)) assert.ok(tagLabels.includes(key), key);
 for (const key of [...pageLabels, ...tagLabels]) {
@@ -71,6 +71,8 @@ const png = new Blob([Uint8Array.fromHex('89504e470d0a1a0a')]);
 const calls = [];
 globalThis.location = { origin: 'chrome-extension://test' };
 let server = id, payload, chubCapability = 1, documentCapability = 1, uploadedJSON;
+const conceptCards = [{id: 'concept-match', title: 'Concept match', tags: ['Concept'], cover_asset: hash}];
+let conceptResponse = conceptCards;
 const book = '{ "name":"Atlas", "entries":{"0":{"id":9007199254740993}} }\n';
 const preset = '{"name":"Example","definition":{"config":{"seed":9007199254740993,"temperature":0.7}}}';
 const chubData = { definition: { name: 'Example', first_message: 'Hello', alternate_greetings: ['Hi'] }, topics: ['demo'] };
@@ -99,6 +101,10 @@ globalThis.fetch = async (href, init) => {
     if (url.pathname === '/v1/cards') return reply(url.searchParams.get('offset') === '0'
       ? Array.from({ length: 200 }, (_, i) => ({ id: `c${i}` })) : [{ id: 'last', tags: ['Ｄark Fantasy', 'dark fantasy'] }]);
     if (url.pathname === '/v1/cards/demo') return reply({ document: { data: {} }, lorebook: { id: 'sample', revision: 3 } });
+    if (url.pathname === '/v1/cards/demo/concepts') {
+      assert.equal(init.method, 'GET');
+      return conceptResponse === undefined ? new Response(null, {status: 404}) : reply(conceptResponse);
+    }
     if (url.pathname === '/v1/lorebooks/sample' && url.search === '?revision=3') return reply({ document: { name: 'pinned' } });
     if (url.pathname === '/v1/presets') return reply([{ id: hash, title: 'Example', source: {site: 'chub'} }]);
     if (url.pathname === '/v1/assets/' + hash) return new Response(preset, {headers: {
@@ -159,7 +165,71 @@ assert.equal(tagIndex.list('dark', 'name').tags[0].count, 1);
 assert.equal((await api.card('demo')).document.data.character_book.name, 'pinned');
 server = 'e'.repeat(32);
 await assert.rejects(api.list(), /paired library/);
+await assert.rejects(api.concepts('demo'), /paired library/);
 server = id;
+assert.deepEqual(await api.concepts('demo'), conceptCards);
+await assert.rejects(api.concepts('../demo'), /Invalid record ID/);
+conceptResponse = [{id: 'bad/path', title: 'Invalid card'}];
+await assert.rejects(api.concepts('demo'), /Invalid record ID/);
+conceptResponse = [];
+assert.deepEqual(await api.concepts('demo'), []);
+conceptResponse = undefined;
+await assert.rejects(api.concepts('demo'), {status: 404});
+assert.ok((await api.card('demo')).document.data.character_book);
+
+// Run the preview controller without a browser or a live library.
+assert.match(read('index.html'), /<details id="concepts" hidden>/);
+const ui = read('ui.js').replace(/^import .*;$/gm, '');
+const tick = () => new Promise(resolve => setImmediate(resolve));
+for (const popup of [false, true]) {
+  const nodes = new Map(), conceptCalls = [];
+  const element = key => {
+    if (!nodes.has(key)) nodes.set(key, {parentElement: {}, dataset: {}, replaceChildren() {}, setAttribute() {}});
+    return nodes.get(key);
+  };
+  const refresh = await runInNewContext(`(async () => {${ui}\nreturn refresh;})()`, {
+    URLSearchParams, text, appearance, buildTagIndex,
+    location: {search: '?view=demo' + (popup ? '&popup' : '')},
+    document: {
+      links: [], querySelectorAll: () => [], getElementById: element,
+      documentElement: {dataset: {}, style: {setProperty() {}}, toggleAttribute() {}, classList: {add() {}, toggle() {}}},
+    },
+    chrome: {storage: {local: {get: async defaults => defaults}, onChanged: {addListener() {}}}},
+    info: async () => options,
+    connect: async () => ({
+      card: async () => ({id: 'demo', title: 'Preview', document: {}}),
+      list: async () => [],
+      concepts: requestedId => {
+        assert.equal(element('view').hidden, false);
+        assert.equal(requestedId, 'demo');
+        return new Promise((resolve, reject) => conceptCalls.push({resolve, reject}));
+      },
+    }),
+    mountSimilarCards: (root, t, tile, labels) => ({show: matches => {
+      root.matches = Array.from(matches, ({card}) => card);
+      root.heading = t(labels?.heading ?? 'similarCards');
+    }}),
+  });
+  await tick();
+  if (popup) {
+    assert.equal(conceptCalls.length, 0);
+    continue;
+  }
+  const concepts = element('concepts');
+  assert.equal(concepts.heading, 'Similar concepts');
+  assert.deepEqual(concepts.matches, []);
+  await refresh();
+  conceptCalls[1].resolve(conceptCards);
+  await tick();
+  conceptCalls[0].resolve([]);
+  await tick();
+  assert.deepEqual(concepts.matches, conceptCards);
+  await refresh();
+  conceptCalls[2].reject(Object.assign(new Error('Older companion'), {status: 404}));
+  await tick();
+  assert.deepEqual(concepts.matches, []);
+  assert.equal(element('view').hidden, false);
+}
 
 for (const url of ['http://botbooru.com/character/7', 'https://botbooru.com:8080/character/7',
   'https://chub.ai.evil.invalid/characters/1', 'https://user@chub.ai/characters/1',
@@ -303,4 +373,4 @@ prefs.offline = true;
 assert.equal((await send(page.url, {op: 'options', url: bookPage.url})).site, null);
 assert.ok((await send(page.url, save)).error);
 assert.equal(calls.length, before);
-console.log('Passed: package, pairing, pagination, pinned lorebook, standalone books, presets, seven site fixtures, worker boundaries and rejection cases.');
+console.log('Passed: package, pairing, pagination, similar concepts, pinned lorebook, standalone books, presets, seven site fixtures, worker boundaries and rejection cases.');

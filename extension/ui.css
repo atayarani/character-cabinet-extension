@@ -130,7 +130,10 @@ output { color: var(--muted); font-variant-numeric: tabular-nums }
 #view { grid-template-rows: auto 1fr; row-gap: 1.5rem }
 #view > div { grid-area: 1 / 2 / span 2 }
 aside { text-align: center }
-#similar { margin: 0; min-width: 0 }
+.preview-suggestions { min-width: 0 }
+.preview-suggestions:not(:has(> details:not([hidden]))) { display: none }
+.preview-suggestions > details { margin: 0 }
+.preview-suggestions > details:not([hidden]) + details { margin-block-start: 1rem }
 .similar-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); gap: .5rem }
 .similar-list li { margin: 0; min-width: 0; white-space: normal }
 .similar-card { display: grid; grid-template-columns: 3.6rem minmax(0, 1fr); height: 100%; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: .65rem; overflow: hidden }
