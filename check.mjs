@@ -5,7 +5,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { client } from './extension/client.js';
 import { route, saveCard, saveDocument } from './extension/sites.js';
 import { text } from './extension/strings.js';
-import { appearance, parseGhosttyTheme } from './extension/theme.js';
+import { appearanceStorage, appearanceLabels, mountTheme, roles } from './extension/theme.js';
+import { parseGhosttyTheme, restoreAppearanceState } from './extension/ghostty.js';
 import { buildTagIndex } from './extension/tagsearch.js';
 
 const dir = new URL('./extension/', import.meta.url);
@@ -38,29 +39,104 @@ for (const key of [...pageLabels, ...tagLabels]) {
   for (const lang of ['en', 'ja', 'ru', 'zh-CN', 'zh-TW']) assert.notEqual(text(key, lang), key);
 }
 
-const colors = parseGhosttyTheme(`# Ghostty theme
+const colors = Object.fromEntries(Object.entries(parseGhosttyTheme(`# Ghostty theme
 background = #1a1b26
 foreground = C0CAF5
 cursor-color = #1a1b26
 palette = 0x04=#7aa2f7
 selection-background = #33467c
-selection-foreground = cell-foreground`);
+selection-foreground = cell-foreground`)).filter(([key]) => roles.includes(key)));
 assert.deepEqual(colors, {
   background: '#1a1b26', foreground: '#c0caf5', accent: '#7aa2f7', 'accent-text': '#000000',
   'selection-bg': '#33467c', 'selection-fg': '#c0caf5'
 });
 const savedTheme = JSON.parse(JSON.stringify({name: 'Theme Without Extension', colors}));
-assert.deepEqual(appearance('ghostty', savedTheme), {name: savedTheme.name, mode: 'ghostty', colors, scheme: 'dark'});
-assert.equal(appearance('ghostty', {name: 'Light', colors: parseGhosttyTheme('background = #ffffff\nforeground = #222222')}).scheme, 'light');
-assert.deepEqual(['light', 'dark', 'system'].map(mode => appearance(mode, null).mode), ['light', 'dark', 'system']);
-const dim = parseGhosttyTheme('background=111111\nforeground=222222');
-assert.equal(dim.foreground, '#ffffff');
-const oldTheme = {name: 'Old theme', colors: {...dim, foreground: '#222222'}};
-assert.equal(appearance('ghostty', oldTheme).colors.foreground, '#ffffff');
-assert.equal(appearance('light', savedTheme).scheme, null);
-assert.equal(appearance('ghostty', null).mode, 'system');
-assert.equal(appearance('ghostty', {...savedTheme, colors: {...colors, background: 'url(file:///tmp/theme)'}}).mode, 'system');
+for (const mode of ['light', 'dark', 'system', 'ghostty']) {
+  const state = restoreAppearanceState({mode, theme: savedTheme}, {roles});
+  assert.equal(state.mode, mode);
+  assert.equal(state.themes[0].name, savedTheme.name);
+}
 assert.throws(() => parseGhosttyTheme('background = #000000\nforeground = invalid'), /Invalid Ghostty theme colors/);
+let savedPrefs = {theme: 'dark', ghosttyTheme: savedTheme};
+const storage = appearanceStorage({
+  get: async () => savedPrefs,
+  set: async values => { savedPrefs = {...savedPrefs, ...values}; }
+});
+assert.deepEqual(await storage.get(), {mode: 'dark', theme: savedTheme});
+await storage.set({mode: 'ghostty', active: 'theme without extension', themes: [savedTheme]});
+assert.equal(savedPrefs.ghosttyTheme, null);
+assert.deepEqual(await storage.get(), {mode: 'ghostty', active: 'theme without extension', themes: [savedTheme]});
+const readFailure = new Error('Storage read failed');
+await assert.rejects(appearanceStorage({get: async () => { throw readFailure; }}).get(), error => error === readFailure);
+await assert.rejects(appearanceStorage({get: () => { throw readFailure; }}).get(), error => error === readFailure);
+for (const lang of ['en', 'ja', 'ru', 'zh-CN', 'zh-TW']) {
+  const labels = appearanceLabels(() => lang);
+  for (const key of ['system', 'light', 'dark', 'group', 'remove', 'tooLarge', 'invalid', 'readError', 'storageReadError', 'saveError']) {
+    assert.ok(labels[key](), `${lang}: ${key}`);
+  }
+  assert.equal(labels.storageReadError(), text('ghosttyStorageReadError', lang));
+  if (lang !== 'en') assert.notEqual(labels.storageReadError(), text('ghosttyStorageReadError', 'en'));
+  for (const key of ['importedOne', 'importedMany', 'skipped', 'removed', 'tooMany']) {
+    assert.doesNotMatch(labels[key]('A', 'B'), /\{\w+\}/);
+  }
+}
+
+// Exercise the extension adapter with the shared controller and an in-memory storage fixture.
+class ThemeElement {
+  constructor() { this.children = []; this.listeners = {}; this.value = ''; }
+  append(child) { this.children.push(child); }
+  replaceChildren() { this.children = []; }
+  addEventListener(type, listener) { this.listeners[type] = listener; }
+  dispatch(type) { return this.listeners[type]?.(); }
+  click() {}
+}
+let themePrefs = {theme: 'light', ghosttyTheme: savedTheme};
+let failThemeRead = false;
+globalThis.chrome = {storage: {local: {
+  get: async () => {
+    if (failThemeRead) throw readFailure;
+    return structuredClone(themePrefs);
+  },
+  set: async values => { Object.assign(themePrefs, structuredClone(values)); }
+}}};
+const root = {dataset: {}, style: {setProperty() {}, removeProperty() {}}};
+const doc = {documentElement: root, createElement: () => new ThemeElement()};
+const select = new ThemeElement(), fileInput = new ThemeElement(), importButton = new ThemeElement(),
+  removeButton = new ThemeElement(), status = new ThemeElement();
+let language = 'en';
+const controller = mountTheme({doc, select, fileInput, importButton, removeButton, status,
+  labels: appearanceLabels(() => language)});
+await controller.reload();
+assert.equal(root.dataset.theme, 'light');
+assert.equal(controller.state().themes.length, 1);
+fileInput.files = ['dark', 'other'].map(name => ({name, size: 25,
+  text: async () => 'background=000000\nforeground=ffffff'}));
+await fileInput.dispatch('change');
+assert.equal(themePrefs.ghosttyThemes.length, 3);
+assert.equal(select.value, 'ghostty:dark');
+assert.equal(root.dataset.ghostty, 'dark');
+language = 'ja'; controller.relabel();
+assert.equal(select.children[3].label, text('ghosttyThemes', 'ja'));
+await removeButton.dispatch('click');
+assert.equal(root.dataset.theme, 'system');
+assert.equal(themePrefs.ghosttyThemes.length, 2);
+themePrefs.theme = 'dark';
+await controller.reload();
+assert.equal(root.dataset.theme, 'dark');
+const beforeReadFailure = controller.state();
+failThemeRead = true;
+await controller.reload();
+assert.deepEqual(controller.state(), beforeReadFailure);
+assert.equal(root.dataset.theme, 'dark');
+assert.equal(status.textContent, text('ghosttyStorageReadError', 'ja'));
+assert.equal(select.disabled, true);
+assert.equal(importButton.disabled, true);
+assert.equal(removeButton.disabled, true);
+failThemeRead = false;
+await controller.reload();
+assert.equal(status.textContent, '');
+assert.equal(select.disabled, false);
+assert.deepEqual(controller.state(), beforeReadFailure);
 
 const id = 'a'.repeat(32);
 const token = 't'.repeat(43);
@@ -182,19 +258,22 @@ assert.match(read('index.html'), /<details id="concepts" hidden>/);
 const ui = read('ui.js').replace(/^import .*;$/gm, '');
 const tick = () => new Promise(resolve => setImmediate(resolve));
 for (const popup of [false, true]) {
-  const nodes = new Map(), conceptCalls = [];
+  const nodes = new Map(), conceptCalls = [], themeCalls = [];
+  let storageChanged;
   const element = key => {
-    if (!nodes.has(key)) nodes.set(key, {parentElement: {}, dataset: {}, replaceChildren() {}, setAttribute() {}});
+    if (!nodes.has(key)) nodes.set(key, {parentElement: {}, dataset: {}, elements: {}, replaceChildren() {}, setAttribute() {}});
     return nodes.get(key);
   };
   const refresh = await runInNewContext(`(async () => {${ui}\nreturn refresh;})()`, {
-    URLSearchParams, text, appearance, buildTagIndex,
+    URLSearchParams, text, appearanceLabels, mountTheme: () => ({
+      relabel() { themeCalls.push('relabel'); }, reload() { themeCalls.push('reload'); }
+    }), buildTagIndex,
     location: {search: '?view=demo' + (popup ? '&popup' : '')},
     document: {
       links: [], querySelectorAll: () => [], getElementById: element,
       documentElement: {dataset: {}, style: {setProperty() {}}, toggleAttribute() {}, classList: {add() {}, toggle() {}}},
     },
-    chrome: {storage: {local: {get: async defaults => defaults}, onChanged: {addListener() {}}}},
+    chrome: {storage: {local: {get: async defaults => defaults}, onChanged: {addListener(listener) { storageChanged = listener; }}}},
     info: async () => options,
     connect: async () => ({
       card: async () => ({id: 'demo', title: 'Preview', document: {}}),
@@ -211,6 +290,11 @@ for (const popup of [false, true]) {
     }}),
   });
   await tick();
+  themeCalls.length = 0;
+  storageChanged({lang: {newValue: 'ja'}, ghosttyThemes: {newValue: []}}, 'sync');
+  assert.deepEqual(themeCalls, []);
+  storageChanged({theme: {newValue: 'dark'}, ghosttyThemes: {newValue: []}}, 'local');
+  assert.deepEqual(themeCalls, ['relabel', 'reload']);
   if (popup) {
     assert.equal(conceptCalls.length, 0);
     continue;
